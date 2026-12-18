@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
 import sys
 import time
@@ -26,12 +25,19 @@ from agentsync.gitops import (
     push_branch,
     repo_root,
     switch_new_branch,
-    touched_files,
 )
 from agentsync.identity import mark_label_ok, resolve_identity
-from agentsync.overlap import Finding, findings_for_path, format_findings, worst_level
+from agentsync.overlap import Finding, format_findings, worst_level
+from agentsync.session import (
+    create_agent_pr,
+    current_findings,
+    collect_files,
+    publish,
+    render_status,
+    tracked_paths,
+)
 from agentsync.state import load_state, save_state
-from agentsync.status import FileEntry, Status, render_block, splice_body, utc_now
+from agentsync.status import FileEntry
 
 
 class CliError(RuntimeError):
@@ -76,69 +82,6 @@ def unique_branch(prefix: str, login: str, slug: str, root: Path) -> str:
     return name
 
 
-def _session_id() -> str:
-    return os.environ.get("GROK_SESSION_ID", "")
-
-
-def _heartbeat() -> str:
-    return utc_now().strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def collect_files(cfg, state, root: Path) -> list[FileEntry]:
-    touched = touched_files(cfg.base, cfg.ignore, cwd=root)
-    state["touched"] = {path: ranges for path, ranges in touched.items()}
-    entries: list[FileEntry] = []
-    seen = set()
-    for path, ranges in touched.items():
-        entries.append(FileEntry(path=path, status="touched", ranges=ranges))
-        seen.add(path)
-    for path in state.get("planned") or []:
-        if path not in seen:
-            entries.append(FileEntry(path=path, status="planned", ranges=[]))
-    return entries
-
-
-def write_status(client, cfg, ident, state, root: Path, goal: str | None = None) -> Status:
-    files = collect_files(cfg, state, root)
-    status = Status(
-        login=ident["login"],
-        role=ident["role"],
-        goal=goal or state.get("goal") or "",
-        state="active" if state.get("live") else "paused",
-        heartbeat=_heartbeat(),
-        base=cfg.base,
-        session=_session_id(),
-        files=files,
-    )
-    pr_number = state.get("pr")
-    if not pr_number:
-        return status
-    pr = client.pr_for_branch(state.get("branch") or current_branch(root))
-    body = pr.body if pr else ""
-    block = render_block(status, max_files=cfg.max_files, stale_minutes=cfg.stale_minutes)
-    client.edit_pr_body(int(pr_number), splice_body(body, block))
-    state["last_sync"] = time.time()
-    state["goal"] = status.goal
-    return status
-
-
-def current_findings(cfg, ident, state, board, paths: list[str]) -> list[Finding]:
-    found: list[Finding] = []
-    touched = state.get("touched") or {}
-    for path in paths:
-        found.extend(
-            findings_for_path(
-                path,
-                cfg,
-                board,
-                own_pr=state.get("pr"),
-                own_role=ident.get("role"),
-                own_ranges=touched.get(path) or [],
-            )
-        )
-    return found
-
-
 def exit_for_findings(findings: list[Finding], live: bool) -> int:
     if not live:
         return 30
@@ -150,6 +93,13 @@ def exit_for_findings(findings: list[Finding], live: bool) -> int:
     return 0
 
 
+def _report_findings(session, findings: list[Finding]) -> None:
+    for path in tracked_paths(session):
+        path_findings = [f for f in findings if f.path == path]
+        if path_findings:
+            print("\n".join(format_findings(path, path_findings)))
+
+
 def cmd_claim(args: argparse.Namespace) -> int:
     root, cfg, client, ident = _context()
     board = fetch_board(client, cfg, cwd=root)
@@ -159,7 +109,7 @@ def cmd_claim(args: argparse.Namespace) -> int:
         pass
 
     branch = current_branch(root)
-    state = load_state(root, branch=branch)
+    session = load_state(root, branch=branch)
     existing = client.pr_for_branch(branch)
 
     if existing and existing.state in {"MERGED", "CLOSED"}:
@@ -173,7 +123,7 @@ def cmd_claim(args: argparse.Namespace) -> int:
         new_branch = unique_branch(cfg.branch_prefix, ident["login"], slug, root)
         switch_new_branch(new_branch, cwd=root)
         branch = new_branch
-        state = load_state(root, branch=branch)
+        session = load_state(root, branch=branch)
         existing = None
 
     if commits_ahead(f"origin/{cfg.base}", cwd=root) == 0:
@@ -190,55 +140,31 @@ def cmd_claim(args: argparse.Namespace) -> int:
     if existing is None:
         existing = client.pr_for_branch(branch)
 
+    session.branch = branch
+    session.goal = args.goal
+    session.planned = planned or list(session.planned)
+    session.set_published("active")
     if existing is None:
-        title_goal = args.goal[:60]
-        block = render_block(
-            Status(
-                login=ident["login"],
-                role=ident["role"],
-                goal=args.goal,
-                state="active",
-                heartbeat=_heartbeat(),
-                base=cfg.base,
-                session=_session_id(),
-                files=[FileEntry(path=p, status="planned", ranges=[]) for p in planned],
-            ),
-            max_files=cfg.max_files,
-            stale_minutes=cfg.stale_minutes,
+        block = render_status(
+            cfg,
+            ident,
+            session,
+            [FileEntry(path=p, status="planned", ranges=[]) for p in session.planned],
         )
-        try:
-            existing = client.create_pr(
-                base=cfg.base,
-                head=branch,
-                title=f"[agent] {title_goal}",
-                body=block + "\n",
-                label=cfg.label,
-                draft=True,
-            )
-        except GitHubError:
-            existing = client.create_pr(
-                base=cfg.base,
-                head=branch,
-                title=f"[agent WIP] {title_goal}",
-                body=block + "\n",
-                label=cfg.label,
-                draft=False,
-            )
-    else:
-        if cfg.label not in existing.labels:
-            client.add_label(existing.number, cfg.label)
+        existing = create_agent_pr(
+            client,
+            base=cfg.base,
+            head=branch,
+            goal=args.goal,
+            body=block + "\n",
+            label=cfg.label,
+        )
+    if cfg.label not in existing.labels:
+        client.add_label(existing.number, cfg.label)
 
-    state.update(
-        {
-            "branch": branch,
-            "pr": existing.number,
-            "live": True,
-            "goal": args.goal,
-            "planned": planned or state.get("planned") or [],
-        }
-    )
-    write_status(client, cfg, ident, state, root, goal=args.goal)
-    save_state(state, root)
+    session.pr = existing.number
+    publish(client, cfg, ident, session, root, published="active", goal=args.goal)
+    save_state(session, root)
 
     board = fetch_board(client, cfg, cwd=root)
     print(existing.url)
@@ -250,29 +176,25 @@ def cmd_claim(args: argparse.Namespace) -> int:
     else:
         print("other live agents: none")
 
-    paths = list(dict.fromkeys([*(state.get("planned") or []), *list((state.get("touched") or {}).keys())]))
-    findings = current_findings(cfg, ident, state, board, paths)
-    for path in paths:
-        path_findings = [f for f in findings if f.path == path]
-        if path_findings:
-            print("\n".join(format_findings(path, path_findings)))
-    if findings:
+    findings = current_findings(cfg, ident, session, board, tracked_paths(session))
+    _report_findings(session, findings)
+    if findings and session.pr:
         keys, _ = publish_findings(
             client,
-            own_pr=existing.number,
+            own_pr=int(session.pr),
             own_login=ident["login"],
             findings=findings,
-            commented_keys=state.get("commented_keys") or [],
+            commented_keys=session.commented_keys,
         )
-        state["commented_keys"] = keys
-        save_state(state, root)
+        session.commented_keys = keys
+        save_state(session, root)
     return exit_for_findings(findings, live=True)
 
 
 def cmd_board(args: argparse.Namespace) -> int:
     root, cfg, client, ident = _context()
     entries = fetch_board(client, cfg, cwd=root)
-    state = load_state(root, branch=current_branch(root))
+    session = load_state(root, branch=current_branch(root))
     if args.json:
         payload = []
         for entry in entries:
@@ -284,14 +206,14 @@ def cmd_board(args: argparse.Namespace) -> int:
                     "state": entry.computed_state(cfg.stale_minutes),
                     "goal": entry.status.goal,
                     "files": [f.to_dict() for f in entry.status.files],
-                    "you": entry.number == state.get("pr"),
+                    "you": entry.number == session.pr,
                 }
             )
         print(json.dumps(payload, indent=2))
     else:
         if not entries:
             print("no live agents")
-        for line in format_board_lines(entries, cfg, own_pr=state.get("pr")):
+        for line in format_board_lines(entries, cfg, own_pr=session.pr):
             print(line)
         owner, name = ident["repo"].split("/", 1)
         print(f"https://github.com/{owner}/{name}/pulls?q=is%3Apr+is%3Aopen+label%3A{cfg.label}")
@@ -300,75 +222,57 @@ def cmd_board(args: argparse.Namespace) -> int:
 
 def cmd_sync(args: argparse.Namespace) -> int:
     root, cfg, client, ident = _context()
-    state = load_state(root, branch=current_branch(root))
-    if not state.get("live"):
+    session = load_state(root, branch=current_branch(root))
+    if not session.live:
         if not args.quiet:
             print("not live")
         return 0
-    if args.if_due and state.get("last_sync") and (time.time() - float(state["last_sync"]) < cfg.sync_interval):
+    if args.if_due and session.last_sync and (time.time() - float(session.last_sync) < cfg.sync_interval):
         return 0
-    if time.time() - float(state.get("last_fetch") or 0) > 600:
+    if time.time() - float(session.last_fetch or 0) > 600:
         try:
             fetch_base(cfg.base, cwd=root)
-            state["last_fetch"] = time.time()
+            session.last_fetch = time.time()
         except GitError:
             pass
-    write_status(client, cfg, ident, state, root)
-    save_state(state, root)
+    publish(client, cfg, ident, session, root)
+    save_state(session, root)
     if not args.quiet:
-        print(f"synced PR #{state.get('pr')}")
+        print(f"synced PR #{session.pr}")
     return 0
 
 
 def cmd_release(args: argparse.Namespace) -> int:
     root, cfg, client, ident = _context()
-    state = load_state(root, branch=current_branch(root))
-    if not state.get("pr"):
+    session = load_state(root, branch=current_branch(root))
+    if not session.pr:
         if not args.quiet:
             print("not live")
         return 0
-    new_state = "done" if args.done else "paused"
-    files = collect_files(cfg, state, root)
-    status = Status(
-        login=ident["login"],
-        role=ident["role"],
-        goal=state.get("goal") or "",
-        state=new_state,
-        heartbeat=_heartbeat(),
-        base=cfg.base,
-        session=_session_id(),
-        files=files,
-    )
-    pr = client.pr_for_branch(state.get("branch") or current_branch(root))
-    body = pr.body if pr else ""
-    client.edit_pr_body(
-        int(state["pr"]),
-        splice_body(body, render_block(status, max_files=cfg.max_files, stale_minutes=cfg.stale_minutes)),
-    )
+    published = "done" if args.done else "paused"
+    publish(client, cfg, ident, session, root, published=published)
     if args.done:
-        client.mark_ready(int(state["pr"]))
-    state["live"] = False
-    state["last_sync"] = time.time()
-    save_state(state, root)
+        client.mark_ready(int(session.pr))
+    save_state(session, root)
     if not args.quiet:
-        print(f"PR #{state['pr']} is {new_state}")
+        print(f"PR #{session.pr} is {published}")
     return 0
 
 
 def cmd_check(args: argparse.Namespace) -> int:
     root, cfg, client, ident = _context()
-    state = load_state(root, branch=current_branch(root))
+    session = load_state(root, branch=current_branch(root))
     board = refresh_if_stale(client, cfg, max_age=10, cwd=root)
-    collect_files(cfg, state, root)
-    save_state(state, root)
-    if not state.get("live"):
+    collect_files(cfg, session, root)
+    save_state(session, root)
+    if not session.live:
         print("not live")
         print('Run: agentsync claim "<one sentence goal>" --files <files you plan to change>')
         return 30
     all_findings: list[Finding] = []
     payload = []
     for path in args.paths:
-        findings = current_findings(cfg, ident, state, board, [path])
+        findings = current_findings(cfg, ident, session, board, [path])
         all_findings.extend(findings)
         if args.json:
             payload.append(
@@ -390,32 +294,32 @@ def cmd_check(args: argparse.Namespace) -> int:
             print("\n".join(format_findings(path, findings)))
     if args.json:
         print(json.dumps(payload, indent=2))
-    if all_findings and state.get("pr"):
+    if all_findings and session.pr:
         keys, action = publish_findings(
             client,
-            own_pr=int(state["pr"]),
+            own_pr=int(session.pr),
             own_login=ident["login"],
             findings=all_findings,
-            commented_keys=state.get("commented_keys") or [],
+            commented_keys=session.commented_keys,
         )
-        state["commented_keys"] = keys
-        save_state(state, root)
+        session.commented_keys = keys
+        save_state(session, root)
         if action == "created" and not args.json:
-            print(f"posted findings comment on PR #{state['pr']}")
+            print(f"posted findings comment on PR #{session.pr}")
     return exit_for_findings(all_findings, live=True)
 
 
 def cmd_ack(args: argparse.Namespace) -> int:
     root, cfg, client, ident = _context()
-    state = load_state(root, branch=current_branch(root))
+    session = load_state(root, branch=current_branch(root))
     board = refresh_if_stale(client, cfg, max_age=10, cwd=root)
-    acks = list(state.get("acks") or [])
+    acks = list(session.acks)
     for path in args.paths:
-        for finding in current_findings(cfg, ident, state, board, [path]):
+        for finding in current_findings(cfg, ident, session, board, [path]):
             if finding.key not in acks:
                 acks.append(finding.key)
-    state["acks"] = acks
-    save_state(state, root)
+    session.acks = acks
+    save_state(session, root)
     print("acknowledged: " + ", ".join(args.paths))
     return 0
 

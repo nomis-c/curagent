@@ -219,10 +219,31 @@ class GhCli:
         )
 
     def edit_pr_body(self, number: int, body: str) -> None:
-        _run_gh(["pr", "edit", str(number), "--body", body])
+        # `gh pr edit` queries classic Projects and fails on repos that still have them.
+        owner, name = self.repo()
+        _run_gh(
+            [
+                "api",
+                "--method",
+                "PATCH",
+                f"repos/{owner}/{name}/pulls/{number}",
+                "-f",
+                f"body={body}",
+            ]
+        )
 
     def add_label(self, number: int, label: str) -> None:
-        _run_gh(["pr", "edit", str(number), "--add-label", label])
+        owner, name = self.repo()
+        _run_gh(
+            [
+                "api",
+                "--method",
+                "POST",
+                f"repos/{owner}/{name}/issues/{number}/labels",
+                "-f",
+                f"labels[]={label}",
+            ]
+        )
 
     def ensure_label(self, label: str) -> None:
         _run_gh(

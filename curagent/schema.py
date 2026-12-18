@@ -55,6 +55,25 @@ class Paper(BaseModel):
     sentences: list[Sentence] = Field(default_factory=list)
 
 
+class QueryPaper(BaseModel):
+    """One paper as stored under `data/queries/<slug>/{pmcid}.json`.
+
+    `abstract` and `full_text` are the sentences joined at write time.
+    `data/papers/{pmcid}.json` stores `Paper` and does not repeat them.
+    """
+
+    pmcid: str
+    pmid: Optional[str] = None
+    title: str = ""
+    year: Optional[int] = None
+    pub_type: str = ""
+    source: str = ""
+    abstract: str = ""
+    full_text: str = ""
+    abbreviations: dict[str, str] = Field(default_factory=dict)
+    sentences: list[Sentence] = Field(default_factory=list)
+
+
 class ProteinCandidate(BaseModel):
     uniprot: str
     gene: str = ""

@@ -148,8 +148,8 @@ def run_gate(event: dict | None) -> int:
         if not paths:
             return _allow()
 
-        state = load_state(root, branch=current_branch(root))
-        if cfg.require_claim and not state.get("live"):
+        session = load_state(root, branch=current_branch(root))
+        if cfg.require_claim and not session.live:
             return _deny(
                 'agentsync: you are not live yet. Run: agentsync claim "<one sentence goal>" '
                 "--files <files you plan to change>  (see AGENTS.md)"
@@ -158,7 +158,7 @@ def run_gate(event: dict | None) -> int:
         board, _ = load_cached_board(root)
         role = cfg.role_for_login(load_me(root).get("login"))
 
-        acks = set(state.get("acks") or [])
+        acks = set(session.acks)
         pending = []
         deny_bits = []
         deny_path = None
@@ -169,9 +169,9 @@ def run_gate(event: dict | None) -> int:
                 path,
                 cfg,
                 board,
-                own_pr=state.get("pr"),
+                own_pr=session.pr,
                 own_role=role,
-                own_ranges=(state.get("touched") or {}).get(path) or [],
+                own_ranges=session.touched.get(path) or [],
             )
             unacked = [f for f in findings if f.key not in acks]
             blocking = []
@@ -193,17 +193,11 @@ def run_gate(event: dict | None) -> int:
                             "key": finding.key,
                         }
                     )
-                    if finding.kind == "lines":
-                        deny_bits.append(f"lines overlap with PR #{finding.pr_number}")
-                    elif finding.kind == "owner":
-                        deny_bits.append(finding.message.split(";")[0].replace(path + " belongs to ", "owned by "))
-                    elif finding.kind == "contract":
-                        deny_bits.append("shared contract")
-                    elif finding.kind == "file":
-                        deny_bits.append(f"also in PR #{finding.pr_number}")
+                    if finding.summary:
+                        deny_bits.append(finding.summary)
         if pending:
-            state["pending_findings"] = pending
-            save_state(state, root)
+            session.pending_findings = pending
+            save_state(session, root)
             short = "; ".join(dict.fromkeys(deny_bits)) or "needs a check"
             return _deny(
                 f"agentsync: {deny_path} needs a check before editing ({short}). Run: agentsync check {deny_path}"
@@ -242,9 +236,9 @@ def run_hook(event_name: str) -> int:
         if event_name == "post-tool-use":
             try:
                 cfg = load_config(root)
-                state = load_state(root, branch=current_branch(root))
-                state["touched"] = touched_files(cfg.base, cfg.ignore, cwd=root)
-                save_state(state, root)
+                session = load_state(root, branch=current_branch(root))
+                session.touched = touched_files(cfg.base, cfg.ignore, cwd=root)
+                save_state(session, root)
             except Exception:
                 pass
             spawn_detached(_agentsync_cmd("bg"), root)
@@ -256,8 +250,8 @@ def run_hook(event_name: str) -> int:
 
         if event_name == "session-end":
             try:
-                state = load_state(root, branch=current_branch(root))
-                if state.get("live"):
+                session = load_state(root, branch=current_branch(root))
+                if session.live:
                     spawn_detached(_agentsync_cmd("release", "--pause", "--quiet"), root)
             except Exception:
                 pass

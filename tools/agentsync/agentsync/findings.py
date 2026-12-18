@@ -14,12 +14,26 @@ from agentsync.status import visible_goal
 
 
 MARKER = "<!-- agentsync:findings -->"
+NOTICE_MARKER = "<!-- agentsync:notice -->"
 
 
-def render_findings_comment(findings: list[Finding], *, own_login: str, own_pr: int | None) -> str:
+def _comment_details(finding: Finding) -> list[str]:
+    lines = [f"  - {detail}" for detail in finding.detail_lines or [] if not detail.startswith("their goal:")]
+    if finding.kind == "lines":
+        lines.append(f'  - their goal: "{visible_goal(finding.goal or "")}"')
+    return lines
+
+
+def render_findings_comment(
+    findings: list[Finding],
+    *,
+    own_login: str,
+    own_pr: int | None,
+    marker: str = MARKER,
+) -> str:
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     lines = [
-        MARKER,
+        marker,
         "### agentsync findings",
         "",
         "These are WARNINGs from agentsync. They are feedback for the agent and the human.",
@@ -31,12 +45,7 @@ def render_findings_comment(findings: list[Finding], *, own_login: str, own_pr: 
     else:
         for finding in findings:
             lines.append(f"- **{finding.level}** `{finding.path}`: {finding.message}")
-            for detail in finding.detail_lines or []:
-                if detail.startswith("their goal:"):
-                    goal = detail.split(":", 1)[1].strip().strip('"')
-                    lines.append(f'  - their goal: "{visible_goal(goal)}"')
-                else:
-                    lines.append(f"  - {detail}")
+            lines.extend(_comment_details(finding))
         lines.append("")
         lines.append("Stop and ask your human before continuing. After they agree: `agentsync ack <path>`.")
     who = f"@{own_login}"
@@ -85,15 +94,17 @@ def publish_findings(
     else:
         action = upsert_marked_comment(client, own_pr, MARKER, body, create=False)
 
-    # Tell the other live PR once per new finding, so that agent and human see it too.
+    # Tell the other live PR once per new finding, on its own comment.
+    # Their findings comment is the list they published; this notice must not replace it.
     for finding in warnings:
         if finding.pr_number and finding.key not in commented_keys:
             other_body = render_findings_comment(
                 [finding],
                 own_login=own_login,
                 own_pr=own_pr,
+                marker=NOTICE_MARKER,
             )
-            upsert_marked_comment(client, finding.pr_number, MARKER, other_body, create=True)
+            upsert_marked_comment(client, finding.pr_number, NOTICE_MARKER, other_body, create=True)
 
     updated_keys = list(dict.fromkeys([*commented_keys, *[f.key for f in warnings]]))
     return updated_keys, action

@@ -77,7 +77,7 @@ def test_release_pause_stays_paused(repo: Path, fake_gh, monkeypatch):
     assert run_cli(repo, monkeypatch, "claim", "pause me") == 0
     assert run_cli(repo, monkeypatch, "release", "--pause") == 0
     state = load_state(repo, branch=current_branch(repo))
-    assert state["live"] is False
+    assert state.live is False
     pr = fake_gh.pr_for_branch(current_branch(repo))
     assert pr is not None
     status = parse_block(pr.body)
@@ -87,6 +87,31 @@ def test_release_pause_stays_paused(repo: Path, fake_gh, monkeypatch):
     status = parse_block(fake_gh.pr_for_branch(current_branch(repo)).body)
     assert status is not None
     assert status.state == "paused"
+
+
+def test_unrelated_create_error_is_not_retried(repo: Path, fake_gh, monkeypatch, capsys):
+    from agentsync.gh import GitHubError
+
+    calls = {"n": 0}
+
+    def create_pr(**kwargs):
+        calls["n"] += 1
+        raise GitHubError("network down")
+
+    fake_gh.create_pr = create_pr
+    code = run_cli(repo, monkeypatch, "claim", "no retry")
+    assert code == 1
+    assert calls["n"] == 1
+    assert "network down" in capsys.readouterr().err
+
+
+def test_branch_switch_starts_fresh(repo: Path, fake_gh, monkeypatch):
+    assert run_cli(repo, monkeypatch, "claim", "first goal", "--files", "a.py") == 0
+    git(repo, "checkout", "main")
+    session = load_state(repo, branch="main")
+    assert session.live is False
+    assert session.goal == ""
+    assert session.planned == []
 
 
 def test_help_works():
