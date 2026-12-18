@@ -14,11 +14,19 @@ from curagent.files import data_dir, usecase_dir, usecase_name
 from curagent.store import load_findings, load_l0, load_runs, review_gap_seconds, update_review
 
 
+# papers, cache, and queries are shared. input holds source tables. None of them is a use case.
+_SHARED_DIRS = {"cache", "input", "papers", "queries"}
+
+
 def usecase_choices() -> list[str]:
     root = data_dir()
     if not root.exists():
         return [usecase_name()]
-    names = sorted(path.name for path in root.iterdir() if path.is_dir() and path.name != "input")
+    names = sorted(
+        path.name
+        for path in root.iterdir()
+        if path.is_dir() and path.name not in _SHARED_DIRS and not path.name.startswith(".")
+    )
     return names or [usecase_name()]
 
 

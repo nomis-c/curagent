@@ -19,7 +19,10 @@ class Config:
     def data_dir(self) -> Path:
         if self._data_dir is not None:
             return self._data_dir
-        return ROOT / "data"
+        # Same root as evaluation and review, including CURAGENT_DATA / AICER_DATA.
+        from curagent.files import data_dir
+
+        return data_dir()
 
     @data_dir.setter
     def data_dir(self, path: Path) -> None:

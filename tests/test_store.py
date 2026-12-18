@@ -39,6 +39,16 @@ def _record(record_id: str, role: str = "target_of_entity") -> FindingRecord:
     )
 
 
+def test_review_screen_skips_shared_data_directories(monkeypatch, tmp_path):
+    from app import usecase_choices
+
+    monkeypatch.delenv("AICER_DATA", raising=False)
+    monkeypatch.setenv("CURAGENT_DATA", str(tmp_path))
+    for name in ("cache", "input", "papers", "queries", "tracers", "drugs"):
+        (tmp_path / name).mkdir()
+    assert usecase_choices() == ["drugs", "tracers"]
+
+
 def test_append_and_review_roundtrip(tmp_path):
     path = tmp_path / "findings.jsonl"
     append_finding(path, _record("run-1:0"))

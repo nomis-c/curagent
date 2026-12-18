@@ -7,13 +7,14 @@ from pathlib import Path
 from curagent.schema import Entity
 
 COLUMNS = {
-    "id": "Tracer_ID",
     "synonyms": "Synonyms",
     "type": "Type",
     "targets": "Target protein_ID",
     "diseases": "Disease name",
     "attributes": {"modality": "Modality", "radionuclide": "Radionuclide_ID"},
 }
+# First nonempty cell wins, same order as the eval-set loader.
+_ID_COLUMNS = ("Tracer_ID", "Drug_ID", "entity_id", "tracer_id")
 
 _REGISTRY = re.compile(
     r"(?:CHEBI:\d+|CHEMBL\d+|UNII-[A-Z0-9]+|SCHEMBL\d+|DTXSID\d+|DTXCID\d+"
@@ -22,12 +23,24 @@ _REGISTRY = re.compile(
 )
 
 
+def _row_id(row: dict, fieldnames: list[str]) -> str:
+    for name in _ID_COLUMNS:
+        if name not in fieldnames:
+            continue
+        value = (row.get(name) or "").strip()
+        if value:
+            return value
+    return ""
+
+
 def load_entities(table: str | Path) -> dict[str, Entity]:
-    """Read a tracer CSV. Rows with the same tracer ID become one entity."""
+    """Read a tracer or drug CSV. Rows with the same ID become one entity."""
     grouped: dict[str, dict] = {}
     with Path(table).open(newline="", encoding="utf-8") as handle:
-        for row in csv.DictReader(handle):
-            entity_id = (row.get(COLUMNS["id"]) or "").strip()
+        reader = csv.DictReader(handle)
+        fieldnames = list(reader.fieldnames or [])
+        for row in reader:
+            entity_id = _row_id(row, fieldnames)
             if not entity_id:
                 continue
             item = grouped.get(entity_id)

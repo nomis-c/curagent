@@ -25,6 +25,30 @@ def test_rows_with_the_same_tracer_id_are_merged(tmp_path):
     assert entities["[18F]FDG"].known_diseases == ["Bone, cancer"]
 
 
+def test_a_drug_table_uses_drug_id_and_matches_the_eval_key(tmp_path):
+    from curagent.evaluate import load_source_table
+
+    path = tmp_path / "drugs.csv"
+    path.write_text(
+        "Drug_ID,Synonyms,Type,Target protein_ID,Disease name\n"
+        "Gefitinib,Iressa,small molecule,P00533;p00533,Lung cancer\n"
+        "Gefitinib,,, ,lung cancer\n",
+        encoding="utf-8",
+    )
+    entities = load_entities(path)
+    gold = load_source_table(path)
+
+    assert list(entities) == ["Gefitinib"]
+    drug = entities["Gefitinib"]
+    assert drug.type == "small molecule"
+    assert drug.synonyms == ["Iressa"]
+    assert drug.known_uniprot == ["P00533"]
+    assert drug.known_diseases == ["Lung cancer"]
+    assert [(entity.entity_id, entity.type, entity.known_uniprot, entity.known_diseases) for entity in gold] == [
+        ("Gefitinib", "small molecule", ["P00533"], ["Lung cancer"])
+    ]
+
+
 def test_search_names_put_the_tracer_id_first_and_drop_registry_codes():
     entity = Entity(
         entity_id="PSMA-11",

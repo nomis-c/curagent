@@ -9,6 +9,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from curagent.entities import load_entities
 from curagent.schema import L0Result
 from curagent.store import Run, load_findings, load_l0, load_runs
 
@@ -46,6 +47,14 @@ def _split_cell(value: str) -> list[str]:
     return parts
 
 
+def _add_unique(values: list[str], item: str) -> None:
+    """Keep the first spelling. A later cell that only differs by case is the same value."""
+
+    marker = item.casefold()
+    if marker and all(value.casefold() != marker for value in values):
+        values.append(item)
+
+
 def _first(row: dict[str, str], names: tuple[str, ...]) -> str:
     for name in names:
         if name in row and row[name] is not None and str(row[name]).strip():
@@ -66,9 +75,17 @@ def load_source_table(path: Path) -> list[GoldEntity]:
         fieldnames = reader.fieldnames or []
     if not fieldnames:
         return []
-    id_names = tuple(
-        name for name in ("Tracer_ID", "Drug_ID", "entity_id", "tracer_id") if name in fieldnames
-    )
+    if "Tracer_ID" in fieldnames or "Drug_ID" in fieldnames:
+        return [
+            GoldEntity(
+                entity_id=entity.entity_id,
+                type=entity.type,
+                known_uniprot=list(entity.known_uniprot),
+                known_diseases=list(entity.known_diseases),
+            )
+            for entity in load_entities(path).values()
+        ]
+    id_names = tuple(name for name in ("entity_id", "tracer_id") if name in fieldnames)
     if not id_names:
         raise ValueError(f"{path} has no Tracer_ID, Drug_ID, or entity_id column")
 
@@ -86,8 +103,7 @@ def load_source_table(path: Path) -> list[GoldEntity]:
         if not entity.type:
             entity.type = _first(row, ("Type", "type"))
         for accession in _split_cell(_first(row, ("Target protein_ID", "known_uniprot"))):
-            if accession not in entity.known_uniprot:
-                entity.known_uniprot.append(accession)
+            _add_unique(entity.known_uniprot, accession)
         # One source row is one indication. A disease name may itself contain ";".
         # The eval-set cell is the place that joins diseases with ";".
         if (row.get("Disease name") or "").strip():
@@ -95,8 +111,7 @@ def load_source_table(path: Path) -> list[GoldEntity]:
         else:
             diseases = _split_cell(row.get("known_diseases") or "")
         for disease in diseases:
-            if disease not in entity.known_diseases:
-                entity.known_diseases.append(disease)
+            _add_unique(entity.known_diseases, disease)
     return [merged[entity_id] for entity_id in order]
 
 
