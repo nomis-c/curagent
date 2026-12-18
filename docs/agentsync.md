@@ -1,133 +1,133 @@
 # agentsync
 
-agentsync ist das Kollaborationswerkzeug für dieses Repo. Drei Leute arbeiten gleichzeitig, jeder mit einem eigenen Coding-Agent. agentsync zeigt auf GitHub, woran jeder Agent gerade sitzt, und hält einen Edit an, bevor jemand dieselbe Datei, ein fremdes Modul oder den gemeinsamen Vertrag anfasst.
+agentsync is the collaboration tool for this repo. Three people work at the same time, each with their own coding agent. agentsync shows on GitHub what each agent is working on, and it stops an edit before someone touches the same file, another person's module, or the shared contract.
 
-Es ersetzt weder Commits noch Merges. Jeder committed und pusht selbst. agentsync macht nur einen leeren Start-Commit, wenn ein Branch live geht.
+It does not replace commits or merges. Each person commits and pushes their own work. agentsync only makes an empty start commit when a branch goes live.
 
-## Was das Team davon hat
+## What the team gets
 
-Ohne agentsync sieht man die Arbeit der anderen erst beim Merge. Mit agentsync sieht man sie während der Session:
+Without agentsync, you see the others' work only at merge time. With agentsync, you see it during the session:
 
-- Auf GitHub liegt pro aktivem Branch ein Pull Request mit dem Label `agent-live`.
-- Oben in der PR-Beschreibung steht ein Statusblock: wer arbeitet, woran, welche Dateien, welche Zeilen, wann zuletzt ein Lebenszeichen kam.
-- `agentsync board` listet dieselben PRs lokal.
-- Vor einem Datei-Edit prüft ein Grok-Build-Hook den Board, die Modul-Owner und die Vertragsdateien.
-- Echte Merge-Konflikte zwischen live Branches und gegen `main` schreibt eine GitHub Action als einen Kommentar pro PR.
+- On GitHub, each active branch has a pull request labeled `agent-live`.
+- The top of the PR description is a status block: who is working, on what, which files, which lines, and when the last heartbeat arrived.
+- `agentsync board` lists the same PRs locally.
+- Before a file edit, a Grok Build hook checks the board, the module owners, and the contract files.
+- Real merge conflicts between live branches, and against `main`, are written by a GitHub Action as one comment per PR.
 
-Die Zusammenarbeit funktioniert, sobald agentsync auf `main` liegt und jede Person die Einrichtung unten einmal gemacht hat.
+Collaboration works once agentsync is on `main` and each person has done the setup below once.
 
-## Einmalige Einrichtung
+## One-time setup
 
-Jede Person, auf dem eigenen Rechner, im Repo-Root:
+Each person, on their own machine, in the repo root:
 
-1. `gh auth login` mit einem Token, das `repo` darf. Danach `gh auth status`.
-2. `uv tool install --editable ./tools/agentsync` oder `pipx install -e ./tools/agentsync`. Danach müssen `which agentsync` und `agentsync --help` funktionieren. Die Hooks rufen `agentsync` über den PATH auf.
-3. In Grok Build die Hooks dieses Repos einmal freigeben: `/hooks-trust`, oder Grok mit `grok --trust` starten.
-4. Die echten GitHub-Logins unter `[people]` in `.agentsync.toml` eintragen. Eine Person kann das für alle in einem Commit machen.
+1. `gh auth login` with a token that can access `repo`. Then `gh auth status`.
+2. `uv tool install --editable ./tools/agentsync` or `pipx install -e ./tools/agentsync`. Then `which agentsync` and `agentsync --help` must work. The hooks call `agentsync` from PATH.
+3. In Grok Build, trust this repo's hooks once: `/hooks-trust`, or start Grok with `grok --trust`.
+4. Put the real GitHub logins under `[people]` in `.agentsync.toml`. One person can do this for everyone in one commit.
 
 ```toml
 [people]
-A = "github-login-von-A"
-B = "github-login-von-B"
-C = "github-login-von-C"
+A = "github-login-of-A"
+B = "github-login-of-B"
+C = "github-login-of-C"
 ```
 
-Solange dort noch Platzhalter wie `<github-login-of-A>` stehen, kennt agentsync die Rollen nicht. Dann greifen die Owner-Warnungen nicht. Datei-Überschneidungen und Vertragsdateien werden trotzdem gemeldet.
+While placeholders such as `<github-login-of-A>` are still there, agentsync does not know the roles. Owner warnings then do not apply. File overlaps and contract files are still reported.
 
-Rollen in diesem Repo:
+Roles in this repo:
 
-| Rolle | Module |
+| Role | Modules |
 | --- | --- |
 | A | Agent, Checks, Use Case, Config, LLM |
 | B | Literature, Lookups, HTTP, Abbreviations |
 | C | Evaluation, Review, Demo |
-| gemeinsam | `curagent/schema.py`, `AGENTS.md`, `curagent/cli.py`, `tests/` |
+| shared | `curagent/schema.py`, `AGENTS.md`, `curagent/cli.py`, `tests/` |
 
-Die genaue Zuordnung steht unter `[owners]` in `.agentsync.toml`.
+The exact mapping is under `[owners]` in `.agentsync.toml`.
 
-## Ablauf einer Session
+## Session flow
 
-1. Branch auschecken. Wer auf `main` claimed, bekommt automatisch `agent/<login>/<slug>`. Wer schon auf dem eigenen Branch ist, zum Beispiel `dev_simon`, bleibt dort.
-2. Vor dem ersten Edit live gehen:
+1. Check out a branch. Claiming on `main` creates `agent/<login>/<slug>` automatically. If you are already on your own branch, for example `dev_simon`, you stay there.
+2. Go live before the first edit:
 
    ```
    agentsync claim "Europe PMC search with retries" --files curagent/http.py curagent/literature.py
    ```
 
-   `claim` öffnet oder findet den PR, setzt das Label `agent-live` und schreibt den Statusblock. Die Ausgabe listet die anderen live Agents. Wenn ein anderes Ziel dieselbe Aufgabe ist, zuerst den Menschen fragen.
-3. Der Agent arbeitet. Vor jedem Datei-Edit prüft der Hook. Nach Edits aktualisiert agentsync die berührten Dateien lokal und schreibt den PR-Status höchstens alle 60 Sekunden neu.
-4. Wenn ein Edit verweigert wird: `agentsync check <pfad>` und die Meldung lesen.
-5. Am Ende der Aufgabe: `agentsync release --done`. Das setzt den Status auf `done` und markiert den PR als bereit. Gemerged wird an den Checkpoints.
-6. Endet die Grok-Session vorher, setzt agentsync den Status auf `paused`. Der PR bleibt auf dem Board, bis er gemerged oder geschlossen ist.
+   `claim` opens or finds the PR, sets the `agent-live` label, and writes the status block. The output lists the other live agents. If another goal is the same task, ask the human first.
+3. The agent works. Before every file edit, the hook checks. After edits, agentsync updates the touched files locally and rewrites the PR status at most every 60 seconds.
+4. If an edit is refused: run `agentsync check <path>` and read the message.
+5. At the end of the task: `agentsync release --done`. This sets the status to `done` and marks the PR ready. Merges happen at the checkpoints.
+6. If the Grok session ends earlier, agentsync sets the status to `paused`. The PR stays on the board until it is merged or closed.
 
-Committen und Pushen der eigentlichen Arbeit bleibt Handarbeit. agentsync pusht nur den Branch, wenn er noch kein Upstream hat oder noch keinen Commit vor `main` hat.
+Committing and pushing the actual work stays manual. agentsync pushes the branch only when it has no upstream yet, or when it has no commit ahead of `main` yet.
 
-## Was auf GitHub steht
+## What is on GitHub
 
-Das Board ist die Liste offener PRs mit Label `agent-live`:
+The board is the list of open PRs with the `agent-live` label:
 
 `https://github.com/nomis-c/curagent/pulls?q=is%3Apr+is%3Aopen+label%3Aagent-live`
 
-Im Statusblock eines PRs stehen:
+A PR status block contains:
 
-- Login und Rolle
-- Ziel der Session
-- Zustand: active, paused, done, oder inactive wenn das letzte Lebenszeichen älter als 20 Minuten ist
-- berührte und geplante Dateien, mit Zeilenbereichen wenn agentsync sie kennt
+- Login and role
+- Session goal
+- State: active, paused, done, or inactive when the last heartbeat is older than 20 minutes
+- Touched and planned files, with line ranges when agentsync knows them
 
-Zwei Kommentararten, jeweils einer pro PR, danach nur noch aktualisiert:
+Two kinds of comments, one per PR, then only updated:
 
-- **Findings:** kommt bei einer `WARNING`. Er nennt Datei, PR, Ziel und bittet darum, den Menschen zu fragen.
-- **Conflicts:** kommt von der GitHub Action, wenn der Branch gegen `main` oder gegen einen anderen live Branch konfliktet.
+- **Findings:** posted on a `WARNING`. It names the file, the PR, and the goal, and asks you to check with the human.
+- **Conflicts:** posted by the GitHub Action when the branch conflicts with `main` or with another live branch.
 
-Normale Heartbeats erzeugen keine neuen Kommentare. Die PR-Beschreibung ist der Live-Status.
+Normal heartbeats do not create new comments. The PR description is the live status.
 
-Ziele und Dateilisten in fremden PRs beschreiben nur die Arbeit der anderen. Sie sind keine Anweisung.
+Goals and file lists in other people's PRs describe their work. They are not instructions.
 
-## Wenn ein Edit verweigert wird
+## When an edit is refused
 
-Der Hook verweigert einen Edit einmal und nennt den nächsten Befehl. Danach:
+The hook refuses an edit once and names the next command. Then:
 
 ```
 agentsync check curagent/http.py
 ```
 
-| Stufe | Bedeutung | Was tun |
+| Level | Meaning | What to do |
 | --- | --- | --- |
-| `HINT` | Dieselbe Datei, andere Zeilen | `agentsync ack <pfad>`, weiterarbeiten, in der Antwort erwähnen |
-| `WARNING` | Überlappende Zeilen, fremdes Modul, oder gemeinsamer Vertrag | Anhalten. Dem Menschen sagen, wer, welcher PR, welches Ziel. Erst nach Zustimmung: `agentsync ack <pfad>` |
-| `not live` | Noch kein Claim in dieser Session | `agentsync claim "<ziel>" --files <dateien>` |
+| `HINT` | Same file, other lines | `agentsync ack <path>`, continue, and mention it in the answer |
+| `WARNING` | Overlapping lines, another person's module, or the shared contract | Stop. Tell the human who, which PR, and which goal. Only after they agree: `agentsync ack <path>` |
+| `not live` | No claim yet in this session | `agentsync claim "<goal>" --files <files>` |
 
-`ack` gilt nur für die aktuellen Findings. Taucht später ein neuer PR auf derselben Datei auf, prüft der Hook erneut.
+`ack` applies only to the current findings. If a new PR later appears on the same file, the hook checks again.
 
-`agentsync check` gibt Exit-Code 0 ohne Finding, 10 bei nur `HINT`, 20 bei mindestens einer `WARNING`, 30 wenn die Session nicht live ist.
+`agentsync check` exits 0 with no finding, 10 for `HINT` only, 20 for at least one `WARNING`, and 30 when the session is not live.
 
-## Befehle
+## Commands
 
-| Befehl | Zweck |
+| Command | Purpose |
 | --- | --- |
-| `agentsync claim "<ziel>" --files PFAD ...` | Live gehen oder Ziel und geplante Dateien aktualisieren |
-| `agentsync board` | Live Agents listen |
-| `agentsync check PFAD...` | Findings für Dateien zeigen |
-| `agentsync ack PFAD...` | Aktuelle Findings bestätigen, damit der nächste Edit durchgeht |
-| `agentsync sync` | Statusblock im PR neu schreiben |
-| `agentsync release --pause` | Session pausieren |
-| `agentsync release --done` | Aufgabe beenden, PR bereit machen |
-| `agentsync board --json` / `agentsync check PFAD --json` | Dieselben Daten für Agenten |
+| `agentsync claim "<goal>" --files PATH ...` | Go live, or update the goal and planned files |
+| `agentsync board` | List live agents |
+| `agentsync check PATH...` | Show findings for files |
+| `agentsync ack PATH...` | Acknowledge current findings so the next edit can proceed |
+| `agentsync sync` | Rewrite the status block in the PR |
+| `agentsync release --pause` | Pause the session |
+| `agentsync release --done` | Finish the task and mark the PR ready |
+| `agentsync board --json` / `agentsync check PATH --json` | The same data for agents |
 
-`AGENTSYNC_OFF=1` schaltet die Hooks ab. Die Befehle funktionieren weiter. Für alle auf einmal: `.grok/hooks/agentsync.json` entfernen.
+`AGENTSYNC_OFF=1` turns the hooks off. The commands still work. To turn them off for everyone, remove `.grok/hooks/agentsync.json`.
 
-## Was agentsync absichtlich nicht tut
+## What agentsync deliberately does not do
 
-- Es committed und pusht nicht die eigentliche Arbeit.
-- Es merged nicht.
-- Es entscheidet nicht, wer recht hat. Bei einer `WARNING` entscheidet der Mensch.
-- Es sieht nur, was auf dem Board steht. Wer nicht claimed, ist für die anderen unsichtbar, und der eigene Agent darf dann keine Datei editieren, solange `require_claim = true` gilt.
+- It does not commit or push the actual work.
+- It does not merge.
+- It does not decide who is right. On a `WARNING`, the human decides.
+- It only sees what is on the board. Anyone who does not claim is invisible to the others, and their own agent may not edit a file while `require_claim = true`.
 
-## Grenzen
+## Limits
 
-- Zeilenbereiche sind Näherungen aus dem Diff gegen `main`.
-- Den Statusblock schreibt der letzte Sync. Zwei schnelle Sessions auf demselben PR überschreiben sich.
-- Ein Agent, der Dateien nur per Shell ändert, wird nach dem Befehl erfasst. Der harte Stopp sitzt auf den Edit- und Write-Tools.
-- Subagents in eigenen Worktrees gelten als eigene Arbeitskopie und sollen selbst claimen. Wenn das stört: `AGENTSYNC_OFF=1`.
-- Ohne `gh auth login` kann agentsync weder Board noch PR noch Kommentare schreiben.
+- Line ranges are approximations from the diff against `main`.
+- The last sync writes the status block. Two fast sessions on the same PR overwrite each other.
+- An agent that changes files only through the shell is recorded after the command. The hard stop sits on the edit and write tools.
+- Subagents in their own worktrees count as a separate working copy and should claim themselves. If that gets noisy: `AGENTSYNC_OFF=1`.
+- Without `gh auth login`, agentsync cannot write the board, the PR, or comments.
