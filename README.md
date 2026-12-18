@@ -1,5 +1,5 @@
 # curagent
 
-Parallele Arbeit mit mehreren Coding-Agents: [docs/agentsync.md](docs/agentsync.md).
+Parallel work with several coding agents: [docs/agentsync.md](docs/agentsync.md).
 
-Checks bei Push und Pull Request: [docs/ci.md](docs/ci.md).
+Checks on push and pull request: [docs/ci.md](docs/ci.md).
