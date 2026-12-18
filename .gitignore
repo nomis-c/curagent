@@ -14,12 +14,9 @@ dist/
 build/
 *.Zone.Identifier
 .idea/
-<<<<<<< HEAD
 .vscode
 .grok
-=======
 site/
 
->>>>>>> 0e1f3a1 (Add an MkDocs manual and a short README with the workflow.)
 md_files/
 schema.md
