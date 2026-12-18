@@ -10,6 +10,7 @@ from curagent.evaluate import load_source_table, select_entities, write_eval_set
 from curagent.files import usecase_dir
 from curagent.fill import fill_table
 from curagent.literature import accept_hit, query_slug, search_papers
+from curagent.context import ContextError
 from curagent.llm import LLMError
 from curagent.schema import Entity, QueryPaper
 from curagent.store import export_accepted
@@ -113,7 +114,7 @@ def cmd_fill(args) -> int:
 
 
 def cmd_verify(args) -> int:
-    """Judge claims from stored full text. One paper unless --limit says otherwise."""
+    """Judge claims from excerpts around the tracer. One paper unless --limit says otherwise."""
 
     names = [args.entity]
     if args.table:
@@ -134,7 +135,7 @@ def cmd_verify(args) -> int:
         for path in chosen:
             paper = QueryPaper.model_validate_json(path.read_text(encoding="utf-8"))
             records.extend(verify_paper(args.entity, names, paper))
-    except LLMError as exc:
+    except (LLMError, ContextError) as exc:
         print(exc, file=sys.stderr)
         return 1
     dest = Path(args.output) if args.output else _root(args) / "verification.jsonl"
@@ -170,7 +171,10 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument("-o", "--output", default=None)
     export.set_defaults(func=cmd_export)
 
-    verify = sub.add_parser("verify", help="judge claims from stored full text, without UniProt or MONDO lookups")
+    verify = sub.add_parser(
+        "verify",
+        help="judge claims from excerpts around the tracer, without UniProt or MONDO lookups",
+    )
     verify.add_argument("--entity", required=True, help="tracer or drug id, as stored by the paper search")
     verify.add_argument("--table", default=None, help="source CSV, used only for name variants")
     verify.add_argument("--limit", type=int, default=1, help="papers to verify (default 1)")
