@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentsync"
+version = "0.1.0"
+description = "Show live coding agents on GitHub and warn before overlapping edits."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+agentsync = "agentsync.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["agentsync"]
+
+[tool.hatch.build]
+include = ["agentsync/**"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
