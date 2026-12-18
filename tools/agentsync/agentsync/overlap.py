@@ -9,9 +9,6 @@ from agentsync.config import Config
 from agentsync.gitops import glob_match, path_ignored
 
 
-LEVEL_ORDER = {"HINT": 1, "WARNING": 2}
-
-
 @dataclass
 class Finding:
     path: str

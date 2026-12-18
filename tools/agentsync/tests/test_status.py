@@ -38,7 +38,6 @@ def test_splice_keeps_human_text():
     assert updated.endswith(human_after)
     assert "new goal" in updated
     assert "old goal" not in updated
-    # Byte-for-byte outside the markers.
     start = original.index("<!-- agentsync:begin -->")
     stop = original.index("<!-- agentsync:end -->") + len("<!-- agentsync:end -->")
     new_start = updated.index("<!-- agentsync:begin -->")
