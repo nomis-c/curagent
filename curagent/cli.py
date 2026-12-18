@@ -20,12 +20,12 @@ _EVAL_COMMANDS = {"eval-set", "eval", "export", "verify", "fill"}
 
 
 def resolve_table(name: str) -> Path:
-    """A path to an existing file is used as given. A bare name is looked up in `input/`."""
+    """A path to an existing file is used as given. A bare name is looked up in `resources/`."""
     path = Path(name)
     if path.is_file():
         return path
     if "/" not in name and "\\" not in name:
-        for folder in (config.input_dir, config.data_dir / "input"):
+        for folder in (config.input_dir, config.input_dir.parent / "input", config.data_dir / "input"):
             direct = folder / name
             if direct.is_file():
                 return direct
@@ -98,10 +98,10 @@ def cmd_fill(args) -> int:
     """Fill answer cells of the input table from stored papers."""
 
     table = resolve_table(args.table)
-    dest = Path(args.output) if args.output else _root(args) / "filled.csv"
+    dest = Path(args.output) if args.output else config.result_dir / "filled.csv"
     print(f"fill {table} -> {dest}", flush=True)
     try:
-        counts = fill_table(table, dest, limit=args.limit)
+        counts = fill_table(table, dest, limit=args.limit, n=args.n)
     except (FileNotFoundError, ValueError, LLMError) as exc:
         print(exc, file=sys.stderr)
         return 1
@@ -181,9 +181,10 @@ def build_parser() -> argparse.ArgumentParser:
     fill.add_argument(
         "--table",
         default="10_diseases_expanded",
-        help="CSV path, or a name under input/ (default 10_diseases_expanded)",
+        help="CSV path, or a name under resources/ (default 10_diseases_expanded)",
     )
     fill.add_argument("--limit", type=int, default=3, help="stored papers to read per entity (default 3)")
+    fill.add_argument("-n", type=int, default=None, help="fill only the first N entities")
     fill.add_argument("-o", "--output", default=None)
     fill.set_defaults(func=cmd_fill)
     return parser

@@ -1,6 +1,8 @@
 .env
 data/
 input/
+resources/*.csv
+result/
 pdocs/
 __pycache__/
 *.py[cod]

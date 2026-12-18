@@ -15,6 +15,7 @@ class Config:
     def __init__(self) -> None:
         self._data_dir: Path | None = None
         self._input_dir: Path | None = None
+        self._result_dir: Path | None = None
 
     @property
     def data_dir(self) -> Path:
@@ -35,11 +36,27 @@ class Config:
             return self._input_dir
         from curagent.files import repo_root
 
-        return repo_root() / "input"
+        return repo_root() / "resources"
 
     @input_dir.setter
     def input_dir(self, path: Path) -> None:
         self._input_dir = Path(path)
+
+    @property
+    def result_dir(self) -> Path:
+        if self._result_dir is not None:
+            return self._result_dir
+        from curagent.files import repo_root
+
+        return repo_root() / "result"
+
+    @result_dir.setter
+    def result_dir(self, path: Path) -> None:
+        self._result_dir = Path(path)
+
+    @property
+    def judge_model_path(self) -> Path:
+        return self.input_dir / "model.json"
 
     @property
     def http_cache(self) -> Path:

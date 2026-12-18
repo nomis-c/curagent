@@ -26,7 +26,7 @@ ANSWER_COLUMNS = (
 _ID_COLUMNS = ("Tracer_ID", "Drug_ID", "entity_id", "tracer_id")
 
 
-def fill_table(table: Path, dest: Path, limit: int = 3) -> dict[str, int]:
+def fill_table(table: Path, dest: Path, limit: int = 3, n: int | None = None) -> dict[str, int]:
     """Write `dest` with the same columns as `table`. Answer cells come from supported claims."""
 
     with table.open(newline="", encoding="utf-8") as handle:
@@ -40,6 +40,12 @@ def fill_table(table: Path, dest: Path, limit: int = 3) -> dict[str, int]:
         raise ValueError(f"{table} has no Tracer_ID, Drug_ID, or entity_id column")
 
     entities = load_entities(table)
+    if n is not None:
+        if n < 1:
+            raise ValueError("--n must be at least 1")
+        entities = dict(list(entities.items())[:n])
+        keep = set(entities)
+        rows = [row for row in rows if (row.get(id_column) or "").strip() in keep]
     print(f"filling {len(entities)} entities, up to {limit} papers each", flush=True)
     filled = {}
     total = len(entities)
