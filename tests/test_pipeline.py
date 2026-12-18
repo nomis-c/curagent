@@ -126,8 +126,8 @@ def test_synonym_searches_stop_after_the_cap(cfg):
     assert result["queries"] == MAX_SYNONYM_QUERIES + 1
 
 
-def test_a_bare_table_name_is_read_from_data_input(cfg, capsys):
-    folder = cfg.data_dir / "input"
+def test_a_bare_table_name_is_read_from_input(cfg, capsys):
+    folder = cfg.input_dir
     folder.mkdir()
     (folder / "tracers.csv").write_text(
         "Tracer_ID,Synonyms,Type,Modality,Radionuclide_ID,Target protein_ID,Disease name\n"

@@ -1,5 +1,8 @@
 .env
 data/
+input/
+resources/*.csv
+result/
 pdocs/
 __pycache__/
 *.py[cod]
@@ -11,6 +14,8 @@ dist/
 build/
 *.Zone.Identifier
 .idea/
+.vscode
+.grok
 example.txt
 md_files/
 schema.md

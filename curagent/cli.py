@@ -8,6 +8,7 @@ from curagent.config import config
 from curagent.entities import load_entities, search_names
 from curagent.evaluate import load_source_table, select_entities, write_eval_set, write_metrics
 from curagent.files import usecase_dir
+from curagent.fill import fill_table
 from curagent.literature import accept_hit, query_slug, search_papers
 from curagent.context import ContextError
 from curagent.llm import LLMError
@@ -16,23 +17,23 @@ from curagent.store import export_accepted
 from curagent.verify import verify_paper, write_verifications
 
 MAX_SYNONYM_QUERIES = 5
-_EVAL_COMMANDS = {"eval-set", "eval", "export", "verify"}
+_EVAL_COMMANDS = {"eval-set", "eval", "export", "verify", "fill"}
 
 
 def resolve_table(name: str) -> Path:
-    """A path to an existing file is used as given. A bare name is looked up in `data/input`."""
+    """A path to an existing file is used as given. A bare name is looked up in `resources/`."""
     path = Path(name)
     if path.is_file():
         return path
     if "/" not in name and "\\" not in name:
-        folder = config.data_dir / "input"
-        direct = folder / name
-        if direct.is_file():
-            return direct
-        if not name.lower().endswith(".csv"):
-            with_suffix = folder / f"{name}.csv"
-            if with_suffix.is_file():
-                return with_suffix
+        for folder in (config.input_dir, config.input_dir.parent / "input", config.data_dir / "input"):
+            direct = folder / name
+            if direct.is_file():
+                return direct
+            if not name.lower().endswith(".csv"):
+                with_suffix = folder / f"{name}.csv"
+                if with_suffix.is_file():
+                    return with_suffix
     raise FileNotFoundError(f"No table named {name}")
 
 
@@ -92,6 +93,24 @@ def cmd_export(args) -> None:
     dest = Path(args.output) if args.output else root / "accepted.csv"
     rows = export_accepted(root / "findings.jsonl", dest)
     print(f"wrote {len(rows)} accepted cells to {dest}")
+
+
+def cmd_fill(args) -> int:
+    """Fill answer cells of the input table from stored papers."""
+
+    table = resolve_table(args.table)
+    dest = Path(args.output) if args.output else config.result_dir / "filled.csv"
+    print(f"fill {table} -> {dest}", flush=True)
+    try:
+        counts = fill_table(table, dest, limit=args.limit, n=args.n)
+    except (FileNotFoundError, ValueError, LLMError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    print(
+        f"filled {counts['rows']} rows for {counts['entities']} entities "
+        f"({counts['with_target']} with a target, {counts['with_disease']} with a disease) to {dest}"
+    )
+    return 0
 
 
 def cmd_verify(args) -> int:
@@ -161,6 +180,17 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--limit", type=int, default=1, help="papers to verify (default 1)")
     verify.add_argument("-o", "--output", default=None)
     verify.set_defaults(func=cmd_verify)
+
+    fill = sub.add_parser("fill", help="fill the input table from stored papers")
+    fill.add_argument(
+        "--table",
+        default="10_diseases_expanded",
+        help="CSV path, or a name under resources/ (default 10_diseases_expanded)",
+    )
+    fill.add_argument("--limit", type=int, default=3, help="stored papers to read per entity (default 3)")
+    fill.add_argument("-n", type=int, default=None, help="fill only the first N entities")
+    fill.add_argument("-o", "--output", default=None)
+    fill.set_defaults(func=cmd_fill)
     return parser
 
 
@@ -176,9 +206,9 @@ def _is_eval(argv: list[str]) -> bool:
 def _collect_main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="curagent",
-        description="Find and store papers for each tracer in a table. Evaluation commands: eval-set, eval, export, verify.",
+        description="Find and store papers for each tracer in a table. Evaluation commands: eval-set, eval, export, verify, fill.",
     )
-    parser.add_argument("table", help="Table name under data/input, or a path to a CSV")
+    parser.add_argument("table", help="Table name under input/, or a path to a CSV")
     parser.add_argument("--limit", type=int, default=10, help="Papers to store per tracer (max 20)")
     args = parser.parse_args(argv)
     try:
