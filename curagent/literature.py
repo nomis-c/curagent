@@ -11,6 +11,7 @@ import re
 from curagent.assemble import clean_text, digits, full_text, section_text, year
 from curagent.config import config
 from curagent.http import HTTPError, atomic_write, get
+from curagent.olostep import paper_from_pmc
 from curagent.parse_bioc import parse_bioc
 from curagent.parse_jats import parse_jats
 from curagent.schema import Paper, PaperHit, QueryPaper
@@ -69,14 +70,17 @@ def search_papers(query: str, limit: int = 10) -> list[PaperHit]:
 
 
 def get_paper(pmcid: str) -> Paper:
-    """Read one paper. A stored `data/papers/{pmcid}.json` is not fetched again."""
+    """Read one paper. A stored file is reused. Olostep runs only after BioC and JATS fail, and only for an open-access article when a key is set."""
     pmcid = normalize_pmcid(pmcid)
     path = config.papers_dir / f"{pmcid}.json"
     cached = _read_paper(path)
     if cached is not None:
         return cached
     errors: list[str] = []
-    for loader in (_paper_from_bioc, _paper_from_xml):
+    loaders = [_paper_from_bioc, _paper_from_xml]
+    if config.olostep_api_key and _open_access(pmcid):
+        loaders.append(_paper_from_olostep)
+    for loader in loaders:
         try:
             paper = loader(pmcid)
         except Exception as exc:
@@ -189,6 +193,19 @@ def _paper_from_bioc(pmcid: str) -> Paper:
 
 def _paper_from_xml(pmcid: str) -> Paper:
     return parse_jats(get(XML_URL.format(pmcid=pmcid)), pmcid)
+
+
+def _open_access(pmcid: str) -> bool:
+    """True when Europe PMC lists this PMCID as open access. A failed lookup is not."""
+    try:
+        hits = search_papers(f"PMCID:{pmcid}", limit=1)
+    except HTTPError:
+        return False
+    return any(hit.pmcid == pmcid for hit in hits)
+
+
+def _paper_from_olostep(pmcid: str) -> Paper:
+    return paper_from_pmc(pmcid)
 
 
 def _read_paper(path) -> Paper | None:
