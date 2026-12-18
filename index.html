@@ -1,0 +1,1453 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Evidence-grounded curation of radiotracers. How the software works, and how to use it.">
+      
+      
+      
+        <link rel="canonical" href="https://nomis-c.github.io/curagent/">
+      
+      
+      
+        <link rel="next" href="agentsync/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>curagent manual</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#curagent-manual" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="." title="curagent manual" class="md-header__button md-logo" aria-label="curagent manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            curagent manual
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Manual
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/nomis-c/curagent" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nomis-c/curagent
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="." title="curagent manual" class="md-nav__button md-logo" aria-label="curagent manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    curagent manual
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/nomis-c/curagent" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nomis-c/curagent
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Manual
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="." class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Manual
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#research-background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Research background
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Research background">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-a-radiotracer-record-has-to-contain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a radiotracer record has to contain
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-published-tables-are-hard-to-trust" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why published tables are hard to trust
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-counts-as-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What counts as evidence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-the-text-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the text comes from
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-score-is-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the score is for
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-path-of-one-tracer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The path of one tracer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#from-the-table-to-one-entity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From the table to one entity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Search
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#full-text-in-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Full text, in order
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sentences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sentences
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#review-export-and-the-score" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review, export, and the score
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Usage
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Usage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requirements
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#install" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#collect-papers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Collect papers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify-score-review-and-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify, score, review, and export
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#library-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Library calls
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#files-on-disk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files on disk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-the-code-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the code lives
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="agentsync/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collaboration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#research-background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Research background
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Research background">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-a-radiotracer-record-has-to-contain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a radiotracer record has to contain
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-published-tables-are-hard-to-trust" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why published tables are hard to trust
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-counts-as-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What counts as evidence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-the-text-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the text comes from
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-score-is-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the score is for
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-path-of-one-tracer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The path of one tracer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#from-the-table-to-one-entity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From the table to one entity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#search" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Search
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#full-text-in-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Full text, in order
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sentences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sentences
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#review-export-and-the-score" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review, export, and the score
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#usage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Usage
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Usage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requirements
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#install" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#collect-papers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Collect papers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verify-score-review-and-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify, score, review, and export
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#library-calls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Library calls
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#files-on-disk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files on disk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-the-code-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the code lives
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="curagent-manual">curagent manual<a class="headerlink" href="#curagent-manual" title="Permanent link">&para;</a></h1>
+<p>This is the manual for <a href="https://github.com/nomis-c/curagent">curagent</a>, an evidence-grounded curation tool for radiotracers. It covers the research problem, the pipeline that is implemented, and the commands that run it.</p>
+<p><code>main</code> is the integrated line. The checkout that adds the Olostep full-text fallback is <code>dev/olostep</code>. Commands that exist only on <code>main</code> are marked as such.</p>
+<h2 id="research-background">Research background<a class="headerlink" href="#research-background" title="Permanent link">&para;</a></h2>
+<h3 id="what-a-radiotracer-record-has-to-contain">What a radiotracer record has to contain<a class="headerlink" href="#what-a-radiotracer-record-has-to-contain" title="Permanent link">&para;</a></h3>
+<p>A radiotracer is a molecule carrying a radionuclide, used in positron emission tomography (PET) or single-photon emission computed tomography (SPECT). The picture is useful when the tracer's biology is known.</p>
+<p>Two facts carry that meaning:</p>
+<ul>
+<li><strong>The protein mechanism.</strong> The tracer may bind a receptor, antigen, or enzyme. It may enter cells through a transporter. It may be retained after an enzyme step such as phosphorylation. A few tracers, such as labelled fluoride taken up into bone mineral, have no protein target at all.</li>
+<li><strong>The disease context.</strong> A paper may image patients who have a disease, compare them with another group, or mention a disease only as background.</li>
+</ul>
+<p>A ligand aimed at prostate-specific membrane antigen, a peptide aimed at a somatostatin receptor, and fluorodeoxyglucose moving through glucose transporters are different kinds of fact. A curation record that collapses them into "target" loses the mechanism. curagent keeps the relation: <code>binds</code>, <code>transported_by</code>, <code>trapped_by</code>, or <code>no_protein_target</code>.</p>
+<h3 id="why-published-tables-are-hard-to-trust">Why published tables are hard to trust<a class="headerlink" href="#why-published-tables-are-hard-to-trust" title="Permanent link">&para;</a></h3>
+<p>Indication tables already list tracers, protein accessions, and diseases. They are the best starting map we have, and they are also incomplete as evidence.</p>
+<p>A typical cell cites a paper, a regulatory label, or a database identifier. The reader still has to recover which sentence supports the cell. Inside one paper the same protein name can play four roles:</p>
+<ul>
+<li>the target of <strong>this</strong> tracer</li>
+<li>a biomarker measured in the patients, such as PSA beside a PSMA tracer</li>
+<li>the target of the <strong>other</strong> tracer in a comparison</li>
+<li>a protein named only in the introduction or the discussion</li>
+</ul>
+<p>Disease names have the same problem. "Bone metastases of prostate cancer" is a finding about prostate cancer. A disease named only in the introduction is background. A disease used as a comparison group is not the study population.</p>
+<p>curagent therefore does not treat the table as proof. The accessions and disease names copied from it are the <strong>reference</strong>. Agreement with the reference is agreement with that table. The table can be wrong. When a method predicts something else, the right next step is to read the sentence, not to force the table to win.</p>
+<h3 id="what-counts-as-evidence">What counts as evidence<a class="headerlink" href="#what-counts-as-evidence" title="Permanent link">&para;</a></h3>
+<p>The standard this project uses is narrow on purpose.</p>
+<p>A finding cites one to three consecutive sentences from one paragraph of one paper that was read in the same run. The sentences have to name the tracer, and they have to name the protein or the disease. Background knowledge may decide where to look. It may not fill the cell.</p>
+<p>That rule is why the software stores sentences instead of a single blob of text. Each sentence receives a stable id, a section, and a paragraph number. <code>PMC13057127:s0096</code> is a place another person, or a later check, can open. The bulk full text remains available for reading.</p>
+<p>Identifiers are held to the same standard. A UniProt accession or a MONDO id in the finished record is meant to be copied from a lookup in that run, not typed from memory. The lookup modules are part of the design and are not in the tree yet. The verifier that does run on <code>main</code> leaves those identifiers empty and says so in the prompt.</p>
+<h3 id="where-the-text-comes-from">Where the text comes from<a class="headerlink" href="#where-the-text-comes-from" title="Permanent link">&para;</a></h3>
+<p>The corpus is open-access full text in PubMed Central, reached through <a href="https://europepmc.org/">Europe PMC</a>. The search is restricted to <code>OPEN_ACCESS:y</code> and <code>IN_PMC:y</code>, so the pipeline asks only for articles whose full text Europe PMC can point at.</p>
+<p>Two publisher-neutral formats cover most of those articles:</p>
+<ul>
+<li><strong>PMC BioC JSON</strong>, from the NCBI BioNLP service. Passages already carry a section type.</li>
+<li><strong>JATS XML</strong>, from Europe PMC's <code>fullTextXML</code> endpoint. Sections are recovered from headings.</li>
+</ul>
+<p>A third source exists on <code>dev/olostep</code>. When both formats fail, and Europe PMC still lists the article as open access, the public PMC HTML page can be scraped to markdown through <a href="https://olostep.com/">Olostep</a>. Closed articles are left unread. The point of the fallback is a missing open file, not a way around the licence.</p>
+<p>Abbreviations are recovered with the Schwartz and Hearst pattern: a long form immediately followed by its short form in parentheses, as in "prostate-specific membrane antigen (PSMA)". The first definition in the paper wins. Later name checks can then treat the short form as a name of the tracer or of the protein, which matters because biomedical papers switch to the abbreviation after the first mention.</p>
+<h3 id="what-the-score-is-for">What the score is for<a class="headerlink" href="#what-the-score-is-for" title="Permanent link">&para;</a></h3>
+<p>Several ways of filling the table are worth comparing: a tool-using agent, a fixed pipeline, a plain language model asked for an answer, and a person curating by hand. They do not produce the same kind of mistake. A plain model may name the right protein and cite a paper that never mentions the tracer. An agent may refuse to answer. A person is slow and still has to be checked.</p>
+<p>The evaluation on <code>main</code> scores those approaches against one hidden reference set and writes a single report. Coverage, hit rate, and precision sit next to the share of cited papers that never name the tracer, the judge's verdicts, review time, tokens, and cost. An approach that was never run is reported as <code>not run</code>, so a missing file is not mistaken for a wrong answer. A <code>conflict</code> means the approach and the reference table disagree, which is a row to read.</p>
+<p>The tool-using agent, the UniProt and MONDO lookups, and the fixed extraction pipeline are the shapes the schema and the scorer already accept. Those modules are not in the repository yet. The literature pipeline, the verifier, the review screen, and the score are.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<h3 id="the-path-of-one-tracer">The path of one tracer<a class="headerlink" href="#the-path-of-one-tracer" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>flowchart TD
+  table["Tracer CSV"] --&gt; entity["Merge rows that share a Tracer_ID"]
+  entity --&gt; names["Tracer id, then up to five synonyms"]
+  names --&gt; search["Europe PMC search"]
+  search --&gt; bioc["PMC BioC JSON"]
+  bioc --&gt; jats["Europe PMC JATS, if BioC has no text"]
+  jats --&gt; scrape["Olostep scrape of the PMC page, if the article is open access"]
+  bioc --&gt; assemble["Drop tables and references, split sentences, find abbreviations"]
+  jats --&gt; assemble
+  scrape --&gt; assemble
+  assemble --&gt; papers["data/papers/PMCID.json"]
+  assemble --&gt; queries["data/queries/tracer/PMCID.json"]
+  queries --&gt; verify["On main: propose claims, then judge each claim"]
+  verify --&gt; findings["findings.jsonl, once a run writes it"]
+  findings --&gt; review["Review screen"]
+  review --&gt; csv["accepted.csv"]
+  findings --&gt; score["eval/metrics.md"]</code></pre>
+<p>Later stages read the files the first stages wrote. They call the network again only for a paper that is not on disk, or for a model prompt that is not yet cached.</p>
+<h3 id="from-the-table-to-one-entity">From the table to one entity<a class="headerlink" href="#from-the-table-to-one-entity" title="Permanent link">&para;</a></h3>
+<p><code>load_entities</code> reads the CSV. Rows with the same <code>Tracer_ID</code> become one entity. Empty id cells are skipped. The working table, <code>data/input/10_diseases_expanded.csv</code>, has 238 indication rows and 132 tracers after that merge. <code>data/</code> is gitignored, so a fresh clone does not contain the file.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Stored as</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Tracer_ID</code></td>
+<td><code>entity_id</code></td>
+<td>First search query</td>
+</tr>
+<tr>
+<td><code>Synonyms</code></td>
+<td>list, split on <code>;</code></td>
+<td>Further queries, after filtering</td>
+</tr>
+<tr>
+<td><code>Type</code></td>
+<td><code>type</code></td>
+<td>Kept, not searched</td>
+</tr>
+<tr>
+<td><code>Modality</code>, <code>Radionuclide_ID</code></td>
+<td>attributes</td>
+<td>Kept, not searched</td>
+</tr>
+<tr>
+<td><code>Target protein_ID</code></td>
+<td><code>known_uniprot</code></td>
+<td>Reference. Never a search term</td>
+</tr>
+<tr>
+<td><code>Disease name</code></td>
+<td><code>known_diseases</code></td>
+<td>Reference. One nonempty cell is one disease, semicolon included</td>
+</tr>
+</tbody>
+</table>
+<p>The first nonempty type, modality, and radionuclide are kept. Synonyms, accessions, and diseases accumulate, and duplicates are dropped. Other columns in the file, such as CID, evidence level, mechanism, and source URL, are not read by this loader.</p>
+<p>A synonym is searched when it is 3 to 60 characters long and is not a registry code (CAS, ChEBI, ChEMBL, UNII, SCHEMBL, DTXSID, DTXCID, RefChem, DrugBank, NSC). The tracer id is always searched first. At most five synonym queries follow it, and only while the paper limit is still open. Each name is sent in quotes.</p>
+<h3 id="search">Search<a class="headerlink" href="#search" title="Permanent link">&para;</a></h3>
+<p>Every Europe PMC query is sent as:</p>
+<div class="highlight"><pre><span></span><code>({query}) AND OPEN_ACCESS:y AND IN_PMC:y
+</code></pre></div>
+<p>Europe PMC's own synonym expansion is turned off, so the names above are the names that are searched. The page size is the requested limit, at least 1 and at most 20. Hits without a PMCID are dropped. Titles lose HTML. The publication type prefers <code>review-article</code>, then <code>research-article</code>, because a later check treats a review differently from a primary study. A blank query raises before any request.</p>
+<p>The default is 10 papers kept per tracer. The collector stops that tracer once the limit is full.</p>
+<h3 id="full-text-in-order">Full text, in order<a class="headerlink" href="#full-text-in-order" title="Permanent link">&para;</a></h3>
+<p><code>get_paper</code> normalises the id first. <code>123</code>, <code>PMC123</code>, and <code>pmc 123</code> all become <code>PMC123</code>. A valid file already at <code>data/papers/{pmcid}.json</code> is returned as it is.</p>
+<p>Otherwise three loaders run in order. The first one that returns sentences is stored.</p>
+<ol>
+<li><strong>BioC</strong> (<code>source: bioc</code>). Passages become sections. Title, abstract, introduction, methods, results, case reports, discussion, conclusion, and figure captions are kept. Tables, references, footnotes, keywords, and author front matter are dropped. A heading inside a section is dropped so it is not stored as a sentence.</li>
+<li><strong>JATS</strong> (<code>source: europepmc</code>). The article title, abstract paragraphs, body paragraphs, and figure captions are kept. Section names come from the heading words. Citation markers are removed with their text, so a sentence does not contain the reference number.</li>
+<li><strong>Olostep</strong> (<code>source: olostep</code>), on <code>dev/olostep</code> only. This runs after the other two have failed, and only when <code>OLOSTEP_API_KEY</code> is set. curagent asks Europe PMC whether this PMCID is open access. A failed lookup does not scrape. A closed article is not scraped. An open article is fetched as markdown from the public PMC page. References, bibliography, and acknowledgements are dropped. An empty scrape is not cached.</li>
+</ol>
+<p>HTTP GET uses a 30-second timeout and three attempts. HTTP 429 and server errors are retried with backoff. Other client errors are not retried and are not cached. A successful body is stored under <code>data/cache/http/</code> with a key that ignores parameter order. Writes go to a temporary file and are renamed into place.</p>
+<h3 id="sentences">Sentences<a class="headerlink" href="#sentences" title="Permanent link">&para;</a></h3>
+<p>The kept paragraphs are turned into one paper:</p>
+<ul>
+<li>Abbreviations are collected over the whole text.</li>
+<li>Each paragraph is split into English sentences with <code>pysbd</code>, without rewriting the words.</li>
+<li>Sentence ids run over the whole paper: <code>{PMCID}:s0001</code>, <code>{PMCID}:s0002</code>, four digits.</li>
+<li><code>paragraph</code> numbers the paragraph. A citation of one to three sentences is meant to stay inside one paragraph.</li>
+<li><code>section</code> is one of <code>title</code>, <code>abstract</code>, <code>intro</code>, <code>methods</code>, <code>results</code>, <code>discussion</code>, <code>conclusion</code>, <code>other</code>.</li>
+</ul>
+<p>Two files are written.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data/papers/{pmcid}.json</code></td>
+<td>The paper: metadata, abbreviations, sentences. Shared by every use case</td>
+</tr>
+<tr>
+<td><code>data/queries/{slug}/{pmcid}.json</code></td>
+<td>The same sentences, plus <code>abstract</code>, <code>full_text</code>, and the publication type</td>
+</tr>
+</tbody>
+</table>
+<p><code>abstract</code> is the abstract sentences joined. <code>full_text</code> rebuilds paragraphs, with a blank line between them. The slug is the tracer id or the query, punctuation turned into hyphens, cut at 80 characters. A paper already in the query folder is not fetched again, which is why a long run can be stopped and started again. A paper that yields no sentences is skipped and listed with the error.</p>
+<p>The command prints one line after each tracer finishes, then a total. The line appears when that tracer is done, so a quiet log at the start of a tracer means the searches for it are still running.</p>
+<h3 id="verification">Verification<a class="headerlink" href="#verification" title="Permanent link">&para;</a></h3>
+<p>On <code>main</code>, <code>curagent verify</code> does not search, and it does not call UniProt or MONDO. It reads the query files already stored for one entity. The default is the first file in sorted order. <code>--limit</code> reads more. <code>--table</code> only adds the tracer's synonyms to the prompt.</p>
+<p>Two calls go to an OpenAI-compatible endpoint. The default base URL is <code>https://api.x.ai/v1</code>. Temperature is 0.</p>
+<ol>
+<li><strong>Propose.</strong> The model sees the full text, or the abstract when the full text is empty, and returns at most four claims. A target claim names the protein the tracer binds, is transported by, or is trapped by. A disease claim names the patients who were studied. Invented accessions are forbidden.</li>
+<li><strong>Judge.</strong> A second call sees the same text and one claim. It returns <code>supported</code>, <code>partial</code>, or <code>unsupported</code>, whether the relation matches the text, whether the role matches the text, and a one-sentence reason. A disease claim is scored as the study population. A protein that is only a biomarker, or the target of another tracer, is not support.</li>
+</ol>
+<p>The propose call uses <code>LLM_*</code>. The judge uses <code>JUDGE_*</code> when those variables are set, and otherwise the same <code>LLM_*</code> values. A successful reply is cached under <code>data/cache/llm/</code>. A cached reply does not need an API key. A new call does.</p>
+<p>Records are appended to <code>data/tracers/verification.jsonl</code>. A claim already stored for the same entity, paper, kind, name, and wording is not written again. The write holds a file lock and replaces the file by rename.</p>
+<h3 id="review-export-and-the-score">Review, export, and the score<a class="headerlink" href="#review-export-and-the-score" title="Permanent link">&para;</a></h3>
+<p>A full agent run is expected to append findings to <code>data/tracers/findings.jsonl</code> and a trace to <code>data/tracers/runs/</code>. Nothing in the tree writes those files today. The store, the screen, and the scorer on <code>main</code> know how to read them.</p>
+<p>A finding <strong>fills a cell</strong> when it is a target with role <code>target_of_entity</code>, a target with relation <code>no_protein_target</code>, or a disease with role <code>study_population</code>. Other roles stay in the file so a review can see traps the run avoided. They are not exported.</p>
+<p>The Streamlit screen lists findings for the use case chosen in the sidebar. Accept and Reject write the decision and the time since the previous decision in that browser session. A gap longer than 10 minutes is stored as 600 seconds, so a break does not look like a slow decision.</p>
+<p><code>curagent export</code> writes the accepted cells that fill a column. Each row carries the entity, the relation, the identifiers, the sentence ids, the quote, and a Europe PMC URL.</p>
+<p><code>curagent eval</code> compares four approaches with the reference file <code>data/tracers/eval/eval_set.csv</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>A prediction is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A agent</td>
+<td>A target from a run with mode <code>agent</code> that fills a cell, has a UniProt id, and was judged <code>supported</code></td>
+</tr>
+<tr>
+<td>L1 pipeline</td>
+<td>The same rule, for mode <code>pipeline</code></td>
+</tr>
+<tr>
+<td>L0 plain LLM</td>
+<td>Every target named in <code>baselines/l0.jsonl</code>. The last line per entity is kept</td>
+</tr>
+<tr>
+<td>M manual</td>
+<td>Every row in <code>eval/manual.csv</code> that has a UniProt id</td>
+</tr>
+</tbody>
+</table>
+<p><code>--partial</code> also counts a verdict of <code>partial</code> for A and L1. A corroboration run may add a second paper to a cell. It does not add a prediction.</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>correct</code></td>
+<td>Every predicted accession is in the reference. Others may still be missing</td>
+</tr>
+<tr>
+<td><code>partly</code></td>
+<td>At least one predicted accession is in the reference, and at least one is not</td>
+</tr>
+<tr>
+<td><code>conflict</code></td>
+<td>Something was predicted, and none of it is in the reference</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>The approach ran and predicted no accession</td>
+</tr>
+<tr>
+<td><code>new</code></td>
+<td>The reference target cell is empty, and the approach found a protein</td>
+</tr>
+<tr>
+<td><code>not run</code></td>
+<td>This approach has no trace, baseline, or manual row for the entity</td>
+</tr>
+</tbody>
+</table>
+<p><code>curagent eval-set</code> builds the reference file. The default sample is 25 entities, ordered by the SHA1 of the id so the choice is stable. For a sample of at least 5, about a fifth of the slots are reserved for tracers whose reference target cell is empty, which is how a later protein can show up as <code>new</code>. The long walkthrough of the report, including the current 25 entities, is <a href="https://github.com/nomis-c/curagent/blob/main/docs/evaluation.md"><code>docs/evaluation.md</code> on main</a>.</p>
+<h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h2>
+<h3 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Python 3.11, pinned in <code>.python-version</code></li>
+<li><a href="https://docs.astral.sh/uv/">uv</a></li>
+<li>a network connection for a new paper or a new model call</li>
+</ul>
+<p>Run the commands from the repository root. <code>uv run</code> uses the project environment.</p>
+<h3 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync
+uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-q
+</code></pre></div>
+<p>That installs <code>httpx</code>, <code>pydantic</code>, and <code>pysbd</code>, and <code>pytest</code> for development. The review screen is an optional extra on <code>main</code>:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>ui
+</code></pre></div>
+<p>To build this manual locally:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>docs
+uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>docs<span class="w"> </span>mkdocs<span class="w"> </span>serve
+</code></pre></div>
+<p>The served site is the same manual as the <a href="https://nomis-c.github.io/curagent/">published pages</a>.</p>
+<h3 id="collect-papers">Collect papers<a class="headerlink" href="#collect-papers" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>10_diseases_expanded.csv
+uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>10_diseases_expanded.csv<span class="w"> </span>--limit<span class="w"> </span><span class="m">2</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-u<span class="w"> </span>-m<span class="w"> </span>curagent<span class="w"> </span>data/input/10_diseases_expanded.csv
+</code></pre></div>
+<p><code>table</code> is a path to a CSV, or a bare name. A bare name is opened from <code>data/input/</code>, with or without <code>.csv</code>. <code>--limit</code> is how many papers to keep per tracer. The default is 10. The maximum is 20.</p>
+<p><code>-u</code> flushes each line as the tracer finishes. The first pass of the full table talks to Europe PMC and NCBI for every new paper. A second pass skips files already under <code>data/papers/</code> and <code>data/queries/</code>.</p>
+<p>One query, without a table:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'from curagent.literature import collect; print(collect("\"PSMA-11\" AND affinity", limit=5))'</span>
+</code></pre></div>
+<p>The open-access filter is added inside the search. The call returns <code>{"saved": [...], "skipped": [...]}</code> and writes the query folder plus the shared paper files.</p>
+<p>A missing table prints <code>No table named …</code> to stderr and exits 1.</p>
+<h3 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h3>
+<p>Secrets belong in <code>.env</code> at the repository root. The file is gitignored. A variable already set in the environment wins. <code>.env</code> fills a name that is unset.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Where</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OLOSTEP_API_KEY</code></td>
+<td>this branch</td>
+<td>Enables the PMC HTML fallback. Without it, BioC and JATS are the only sources</td>
+</tr>
+<tr>
+<td><code>LLM_BASE_URL</code></td>
+<td><code>main</code></td>
+<td>OpenAI-compatible endpoint. Default <code>https://api.x.ai/v1</code></td>
+</tr>
+<tr>
+<td><code>LLM_API_KEY</code>, <code>LLM_MODEL</code></td>
+<td><code>main</code></td>
+<td>Required for a new model call. A cached reply does not need the key</td>
+</tr>
+<tr>
+<td><code>JUDGE_BASE_URL</code>, <code>JUDGE_API_KEY</code>, <code>JUDGE_MODEL</code></td>
+<td><code>main</code></td>
+<td>Optional. An empty value falls back to the matching <code>LLM_*</code> value</td>
+</tr>
+<tr>
+<td><code>CURAGENT_USECASE</code></td>
+<td><code>main</code></td>
+<td>Folder under <code>data/</code>. Default <code>tracers</code></td>
+</tr>
+<tr>
+<td><code>CURAGENT_DATA</code></td>
+<td><code>main</code></td>
+<td>Replaces the <code>data/</code> directory</td>
+</tr>
+<tr>
+<td><code>CURAGENT_PRICE_IN</code>, <code>CURAGENT_PRICE_OUT</code></td>
+<td><code>main</code></td>
+<td>Euros per million tokens. Both are required before the score prints a cost</td>
+</tr>
+<tr>
+<td><code>CURAGENT_DOTENV</code></td>
+<td><code>main</code></td>
+<td>Path to a different env file for the model settings</td>
+</tr>
+</tbody>
+</table>
+<h3 id="verify-score-review-and-export">Verify, score, review, and export<a class="headerlink" href="#verify-score-review-and-export" title="Permanent link">&para;</a></h3>
+<p>These commands are on <code>main</code>. <code>--usecase tracers</code> selects <code>data/tracers/</code>. <code>--root PATH</code> replaces that directory for one invocation.</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>eval-set<span class="w"> </span>--table<span class="w"> </span>data/input/10_diseases_expanded.csv
+uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>eval-set<span class="w"> </span>--table<span class="w"> </span>data/input/10_diseases_expanded.csv<span class="w"> </span>--all
+uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>eval-set<span class="w"> </span>--table<span class="w"> </span>data/input/10_diseases_expanded.csv<span class="w"> </span>--ids<span class="w"> </span><span class="s2">"[68Ga]Ga-PSMA-11,[18F]FDG"</span>
+
+uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span><span class="nb">eval</span>
+uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>--partial
+
+uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>verify<span class="w"> </span>--entity<span class="w"> </span><span class="s2">"[68Ga]Ga-PSMA-11"</span><span class="w"> </span>--table<span class="w"> </span>data/input/10_diseases_expanded.csv
+uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>verify<span class="w"> </span>--entity<span class="w"> </span><span class="s2">"[68Ga]Ga-PSMA-11"</span><span class="w"> </span>--limit<span class="w"> </span><span class="m">3</span>
+
+uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span><span class="nb">export</span>
+
+uv<span class="w"> </span>sync<span class="w"> </span>--extra<span class="w"> </span>ui
+uv<span class="w"> </span>run<span class="w"> </span>--extra<span class="w"> </span>ui<span class="w"> </span>streamlit<span class="w"> </span>run<span class="w"> </span>app.py
+</code></pre></div>
+<p><code>verify --table</code> attaches synonyms to the prompt. The papers still come from <code>data/queries/{slug}/</code>, and the slug is built from <code>--entity</code>, so collection for that tracer has to have run first. No stored papers exits 1.</p>
+<p><code>eval</code> writes <code>data/tracers/eval/metrics.md</code> and prints the same markdown. It still exits 0 when every approach is <code>not run</code>. <code>export</code> writes <code>data/tracers/accepted.csv</code>. An empty findings file produces a header and zero rows.</p>
+<h3 id="library-calls">Library calls<a class="headerlink" href="#library-calls" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>load_entities(path)</code></td>
+<td>one entity per tracer id</td>
+</tr>
+<tr>
+<td><code>search_names(entity)</code></td>
+<td>tracer id, then searchable synonyms</td>
+</tr>
+<tr>
+<td><code>search_papers(query, limit=10)</code></td>
+<td>hit list, open-access filter already applied</td>
+</tr>
+<tr>
+<td><code>get_paper(pmcid)</code></td>
+<td>one paper, from disk or the network</td>
+</tr>
+<tr>
+<td><code>collect(query, limit=10)</code></td>
+<td>saved and skipped PMCIDs, plus the query folder</td>
+</tr>
+<tr>
+<td><code>collect_table(table, limit=10)</code></td>
+<td>the same, once per tracer</td>
+</tr>
+<tr>
+<td><code>verify_paper(...)</code></td>
+<td>judged claims, on <code>main</code>, identifiers empty</td>
+</tr>
+<tr>
+<td><code>write_metrics(root)</code></td>
+<td>the score, on <code>main</code></td>
+</tr>
+<tr>
+<td><code>export_accepted(path, dest)</code></td>
+<td>accepted cell rows, on <code>main</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="files-on-disk">Files on disk<a class="headerlink" href="#files-on-disk" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>data/
+  input/10_diseases_expanded.csv       source table
+  papers/PMC123.json                   shared paper: sentences and abbreviations
+  queries/68Ga-Ga-PSMA-11/PMC123.json  reading copy: abstract, full text, sentences
+  cache/http/{sha1}.txt                successful HTTP bodies
+  cache/llm/{sha1}.json                successful model replies, on main
+  tracers/                             use-case folder, on main
+    eval/eval_set.csv                  reference set
+    eval/manual.csv                    hand curation
+    eval/metrics.md                    written by curagent eval
+    findings.jsonl                     one finding per line
+    runs/{run_id}.json                 one trace per run
+    baselines/l0.jsonl                 plain-model baseline; last line per entity wins
+    verification.jsonl                 propose-and-judge records
+    accepted.csv                       written by curagent export
+</code></pre></div>
+<p>A paper file has <code>pmcid</code>, <code>pmid</code>, <code>title</code>, <code>year</code>, <code>source</code> (<code>bioc</code>, <code>europepmc</code>, or <code>olostep</code>), <code>abbreviations</code>, and <code>sentences</code>. Each sentence has <code>id</code>, <code>section</code>, <code>paragraph</code>, and <code>text</code>. The query file adds <code>pub_type</code>, <code>abstract</code>, and <code>full_text</code>.</p>
+<h3 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h3>
+<p>Tests are offline. HTTP is stubbed. The Olostep tests clear <code>OLOSTEP_API_KEY</code>.</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-q
+bash<span class="w"> </span>.github/scripts/run-tests.sh<span class="w"> </span>product
+bash<span class="w"> </span>.github/scripts/run-tests.sh<span class="w"> </span>agentsync
+</code></pre></div>
+<p>In CI, the paper-collection jobs point the proxy at a closed local port, so a test that forgot its stub fails immediately.</p>
+<p>GitHub also runs an agentsync check for merge conflicts between live agent branches. How several people and their coding agents share this repository is the <a href="agentsync/">collaboration</a> page.</p>
+<h3 id="where-the-code-lives">Where the code lives<a class="headerlink" href="#where-the-code-lives" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>curagent/cli.py            paper collection; on main, also eval, export, verify
+curagent/literature.py     Europe PMC search and full-text fetch
+curagent/olostep.py        this branch: PMC HTML via Olostep
+curagent/parse_bioc.py     PMC BioC JSON
+curagent/parse_jats.py     Europe PMC JATS XML
+curagent/assemble.py       paragraphs, sentences, full text
+curagent/abbreviations.py  long form (short form)
+curagent/entities.py       tracer table and search names
+curagent/http.py           GET, retries, disk cache
+curagent/schema.py         entity, paper, and on main the finding shapes
+curagent/llm.py            on main: one JSON completion, cached
+curagent/verify.py         on main: propose, then judge
+curagent/evaluate.py       on main: reference set and the report
+curagent/store.py          on main: findings, traces, export
+app.py                     on main: review screen
+tools/agentsync/           collaboration CLI
+</code></pre></div>
+<p>The console script <code>curagent</code> and <code>python -m curagent</code> both call <code>curagent.cli:main</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.instant", "navigation.tracking", "navigation.top", "toc.follow", "search.suggest", "content.code.copy"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
