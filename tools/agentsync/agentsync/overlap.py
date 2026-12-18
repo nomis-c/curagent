@@ -20,6 +20,12 @@ class Finding:
     message: str
     pr_number: int | None = None
     detail_lines: list[str] | None = None
+    summary: str = ""
+    other_login: str | None = None
+    other_role: str | None = None
+    goal: str | None = None
+    their_ranges: list[list[int]] | None = None
+    own_ranges: list[list[int]] | None = None
 
     @property
     def key(self) -> str:
@@ -70,6 +76,7 @@ def findings_for_path(
                 path=path,
                 kind="contract",
                 level="WARNING",
+                summary="shared contract",
                 message=(
                     f"{path} is part of the shared contract. Do not change a shape, "
                     "tool signature or file format on your own; tell your human so the team agrees first."
@@ -90,6 +97,9 @@ def findings_for_path(
                         path=path,
                         kind="owner",
                         level="WARNING",
+                        summary=f"owned by {who}",
+                        other_login=login,
+                        other_role=other,
                         message=(
                             f"{path} belongs to {who}; you are {own_role}. "
                             "Change another person's module only when your human asked for exactly this."
@@ -118,6 +128,12 @@ def findings_for_path(
                     kind="lines",
                     level="WARNING",
                     pr_number=entry.number,
+                    summary=f"lines overlap with PR #{entry.number}",
+                    other_login=entry.status.login,
+                    other_role=entry.status.role,
+                    goal=entry.status.goal,
+                    their_ranges=their_ranges,
+                    own_ranges=list(own_ranges),
                     message=f"lines: PR #{entry.number} by @{entry.status.login}{role}, {state}, {age}",
                     detail_lines=[
                         f"their lines: {their} | your lines: {yours}",
@@ -132,6 +148,12 @@ def findings_for_path(
                     kind="file",
                     level="HINT",
                     pr_number=entry.number,
+                    summary=f"also in PR #{entry.number}",
+                    other_login=entry.status.login,
+                    other_role=entry.status.role,
+                    goal=entry.status.goal,
+                    their_ranges=their_ranges,
+                    own_ranges=list(own_ranges),
                     message=(
                         f"also in PR #{entry.number} (@{entry.status.login}, {state}): "
                         f'their goal "{entry.status.goal}"'
