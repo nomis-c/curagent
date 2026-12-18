@@ -99,11 +99,7 @@ def query_slug(query: str) -> str:
 
 
 def store_hit(folder_name: str, hit: PaperHit) -> tuple[str, str | None]:
-    """Write one paper into `data/queries/<folder_name>/{pmcid}.json`.
-
-    Returns the PMCID and an error. The error is None when the file is written
-    or was already there. A paper already in the folder is not fetched again.
-    """
+    """Write one query JSON. A file that is already there is kept and not fetched again."""
     dest = config.queries_dir / folder_name / f"{hit.pmcid}.json"
     if dest.is_file():
         return hit.pmcid, None

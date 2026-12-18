@@ -4,6 +4,17 @@ import pytest
 from curagent.http import HTTPError, get
 
 
+def test_data_dir_follows_curagent_data_unless_a_test_pins_it(monkeypatch, tmp_path):
+    from curagent.config import config
+
+    monkeypatch.setattr(config, "_data_dir", None)
+    monkeypatch.delenv("AICER_DATA", raising=False)
+    monkeypatch.setenv("CURAGENT_DATA", str(tmp_path))
+    assert config.data_dir == tmp_path
+    assert config.papers_dir == tmp_path / "papers"
+    assert config.http_cache == tmp_path / "cache" / "http"
+
+
 def test_success_is_cached_and_replayed(cfg):
     calls = {"n": 0}
 

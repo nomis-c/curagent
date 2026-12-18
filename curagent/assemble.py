@@ -11,7 +11,16 @@ from curagent.schema import Paper, Section, Sentence
 _TAGS = re.compile(r"<[^>]+>")
 _WS = re.compile(r"\s+")
 _YEAR = re.compile(r"\d{4}")
-_SECTIONS = {"title", "abstract", "intro", "methods", "results", "discussion", "conclusion", "other"}
+_SECTIONS: dict[str, Section] = {
+    "title": "title",
+    "abstract": "abstract",
+    "intro": "intro",
+    "methods": "methods",
+    "results": "results",
+    "discussion": "discussion",
+    "conclusion": "conclusion",
+    "other": "other",
+}
 
 _segmenter: pysbd.Segmenter | None = None
 
@@ -112,6 +121,4 @@ def _split_sentences(text: str) -> list[str]:
 
 
 def _as_section(name: str) -> Section:
-    if name not in _SECTIONS:
-        return "other"
-    return name  # type: ignore[return-value]
+    return _SECTIONS.get(name, "other")
