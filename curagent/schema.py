@@ -1,4 +1,4 @@
-"""Data shapes for literature search and stored papers."""
+"""Data shapes for a loaded table row and for stored papers."""
 
 from typing import Literal, Optional
 
@@ -14,6 +14,15 @@ Section = Literal[
     "conclusion",
     "other",
 ]
+
+
+class Entity(BaseModel):
+    entity_id: str
+    type: str = ""
+    synonyms: list[str] = Field(default_factory=list)
+    attributes: dict[str, str] = Field(default_factory=dict)
+    known_uniprot: list[str] = Field(default_factory=list)
+    known_diseases: list[str] = Field(default_factory=list)
 
 
 class PaperHit(BaseModel):

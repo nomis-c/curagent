@@ -141,27 +141,38 @@ def query_slug(query: str) -> str:
     return slug or "query"
 
 
+def store_hit(folder_name: str, hit: PaperHit) -> tuple[str, str | None]:
+    """Write one paper into `data/queries/<folder_name>/{pmcid}.json`.
+
+    Returns the PMCID and an error. The error is None when the file is written
+    or was already there. A paper already in the folder is not fetched again.
+    """
+    dest = config.queries_dir / folder_name / f"{hit.pmcid}.json"
+    if dest.is_file():
+        return hit.pmcid, None
+    try:
+        paper = get_paper(hit.pmcid)
+    except (HTTPError, ValueError) as exc:
+        return hit.pmcid, str(exc)
+    document = _query_document(hit, paper)
+    atomic_write(dest, json.dumps(document, ensure_ascii=False, indent=2) + "\n")
+    return hit.pmcid, None
+
+
 def collect(query: str, limit: int = 10) -> dict:
     """Search, fetch full text, and write `data/queries/<slug>/{pmcid}.json`."""
     hits = search_papers(query, limit=limit)
-    folder = config.queries_dir / query_slug(query)
+    folder = query_slug(query)
     saved: list[str] = []
     skipped: list[dict[str, str]] = []
     for hit in hits:
         if hit.pmcid in saved:
             continue
-        dest = folder / f"{hit.pmcid}.json"
-        if dest.is_file():
-            saved.append(hit.pmcid)
-            continue
-        try:
-            paper = get_paper(hit.pmcid)
-        except (HTTPError, ValueError) as exc:
-            skipped.append({"pmcid": hit.pmcid, "error": str(exc)})
-            continue
-        document = _query_document(hit, paper)
-        atomic_write(dest, json.dumps(document, ensure_ascii=False, indent=2) + "\n")
-        saved.append(hit.pmcid)
+        pmcid, error = store_hit(folder, hit)
+        if error is not None:
+            skipped.append({"pmcid": pmcid, "error": error})
+        else:
+            saved.append(pmcid)
     return {"saved": saved, "skipped": skipped}
 
 
