@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from curagent.cli import main
 from curagent.config import config
+from curagent.context import WINDOW_RADIUS
 from curagent.llm import LLMError, chat_json
 from curagent.schema import Judgement, QueryPaper
 from curagent.verify import ClaimDraft, ClaimList, VerificationRecord, verify_paper
@@ -178,7 +179,17 @@ def test_dotenv_fills_an_empty_environment(monkeypatch, tmp_path):
     }
 
 
-def test_verify_paper_judges_the_full_text_and_skips_identifiers(monkeypatch):
+class _Doc:
+    ents = []
+
+
+class _SilentNER:
+    def pipe(self, texts, batch_size=32):
+        for _ in texts:
+            yield _Doc()
+
+
+def test_verify_paper_judges_excerpts_and_skips_identifiers(monkeypatch):
     prompts = []
 
     def fake(prompt, system, model, role="agent"):
@@ -199,11 +210,40 @@ def test_verify_paper_judges_the_full_text_and_skips_identifiers(monkeypatch):
         return Judgement(verdict="partial", relation_ok=False, role_ok=True, reason="The wording is indirect.")
 
     monkeypatch.setattr("curagent.verify.chat_json", fake)
+    monkeypatch.setattr("curagent.context.load_ner", lambda: _SilentNER())
+    from curagent.schema import Sentence
+    sentences = [
+        Sentence(id="PMC1:s0001", section="abstract", paragraph=1, text="Background only."),
+        Sentence(
+            id="PMC1:s0008",
+            section="results",
+            paragraph=2,
+            text="The tracer binds PSMA-11 in men with prostate cancer.",
+        ),
+    ]
+    for offset in range(1, WINDOW_RADIUS + 1):
+        sentences.append(
+            Sentence(
+                id=f"PMC1:p{offset:04d}",
+                section="discussion",
+                paragraph=2 + offset,
+                text="The scanner protocol stayed the same.",
+            )
+        )
+    sentences.append(
+        Sentence(
+            id="PMC1:cafe",
+            section="discussion",
+            paragraph=90,
+            text="The cafeteria changed its menu.",
+        )
+    )
     paper = QueryPaper(
         pmcid="PMC1",
         title="A PSMA paper",
         source="bioc",
-        full_text="The tracer binds PSMA in men with prostate cancer.",
+        sentences=sentences,
+        full_text="The tracer binds PSMA-11 in men with prostate cancer. " + ("Unrelated. " * 40),
     )
     records = verify_paper("[68Ga]Ga-PSMA-11", ["[68Ga]Ga-PSMA-11", "PSMA-11"], paper)
 
@@ -213,13 +253,15 @@ def test_verify_paper_judges_the_full_text_and_skips_identifiers(monkeypatch):
     assert records[0].name == "PSMA"
     propose, judge_target, judge_disease = prompts
     assert propose[0] == "agent"
-    assert "The tracer binds PSMA in men with prostate cancer." in propose[1]
+    assert "The tracer binds PSMA-11 in men with prostate cancer." in propose[1]
+    assert "cafeteria" not in propose[1]
     assert "PSMA-11" in propose[1]
     assert "Q04609" not in propose[1]
     assert "Do not invent UniProt" in propose[2]
     assert judge_target[0] == "judge"
     assert "No identifier lookup was done." in judge_target[1]
-    assert "The tracer binds PSMA in men with prostate cancer." in judge_disease[1]
+    assert "The tracer binds PSMA-11 in men with prostate cancer." in judge_disease[1]
+    assert "cafeteria" not in judge_disease[1]
 
 
 def test_an_empty_paper_makes_no_model_call(monkeypatch):

@@ -11,6 +11,7 @@ dist/
 build/
 *.Zone.Identifier
 .idea/
-
+example.txt
 md_files/
 schema.md
+presentation/
