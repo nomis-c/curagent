@@ -1,0 +1,20 @@
+[project]
+name = "curagent"
+version = "0.1.0"
+description = "Evidence-grounded curation agent. This package holds the evaluation, review, and export slice."
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2"]
+
+[project.optional-dependencies]
+ui = ["streamlit", "pandas"]
+dev = ["pytest"]
+
+[project.scripts]
+curagent = "curagent.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["curagent*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

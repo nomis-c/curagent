@@ -1,0 +1,317 @@
+"""Offline tests for the eval set and the metrics report."""
+
+import json
+from pathlib import Path
+
+from curagent.cli import main
+from curagent.evaluate import (
+    entity_status,
+    load_eval_set,
+    load_source_table,
+    render_metrics,
+    select_entities,
+    write_eval_set,
+    write_metrics,
+)
+from curagent.schema import (
+    Finding,
+    FindingRecord,
+    Judgement,
+    L0Citation,
+    L0Claim,
+    L0Result,
+    Sentence,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+TABLE = ROOT / "data" / "input" / "10_diseases_expanded.csv"
+
+
+def test_source_table_merges_indications_and_keeps_semicolons_inside_a_name():
+    entities = load_source_table(TABLE)
+    by_id = {entity.entity_id: entity for entity in entities}
+
+    assert len(entities) == 132
+    psma = by_id["[68Ga]Ga-PSMA-11"]
+    assert psma.type == "peptide"
+    assert psma.known_uniprot == ["Q04609"]
+    assert psma.known_diseases == ["Prostate cancer"]
+
+    fapi = by_id["[68Ga]Ga-FAPI-46"]
+    assert fapi.known_uniprot == ["Q12884", "P11362", "P30874"]
+
+    pertechnetate = by_id["[99mTc]Sodium pertechnetate"]
+    assert "Bone Diseases; Bone Neoplasms" in pertechnetate.known_diseases
+    assert "Thyroid carcinoma" in pertechnetate.known_diseases
+    assert "Bone Diseases" not in pertechnetate.known_diseases
+
+
+def test_sample_is_stable_and_keeps_entities_with_no_target():
+    entities = load_source_table(TABLE)
+    first = select_entities(entities, n=25)
+    second = select_entities(entities, n=25)
+    assert [entity.entity_id for entity in first] == [entity.entity_id for entity in second]
+    assert len(first) == 25
+    assert sum(1 for entity in first if entity.known_uniprot) == 20
+    assert sum(1 for entity in first if not entity.known_uniprot) == 5
+
+    chosen = select_entities(entities, ids=["[18F]NaF", "[68Ga]Ga-PSMA-11"])
+    assert [entity.entity_id for entity in chosen] == ["[18F]NaF", "[68Ga]Ga-PSMA-11"]
+
+
+def test_eval_set_roundtrip_accepts_the_old_header(tmp_path):
+    dest = tmp_path / "eval_set.csv"
+    write_eval_set(
+        dest,
+        select_entities(load_source_table(TABLE), ids=["[68Ga]Ga-PSMA-11"]),
+    )
+    text = dest.read_text(encoding="utf-8").replace("entity_id", "tracer_id", 1)
+    legacy = tmp_path / "legacy.csv"
+    legacy.write_text(text, encoding="utf-8")
+    loaded = load_eval_set(legacy)
+    assert loaded[0].entity_id == "[68Ga]Ga-PSMA-11"
+    assert loaded[0].known_uniprot == ["Q04609"]
+
+
+def _sentence(pmcid: str) -> Sentence:
+    return Sentence(id=f"{pmcid}:s0001", section="results", paragraph=1, text="Cited sentence.")
+
+
+def _judgement(verdict: str) -> Judgement:
+    return Judgement(verdict=verdict, relation_ok=True, role_ok=True, reason="checked")
+
+
+def _target(entity, run_id, uniprot, pmcid, verdict="supported", role="target_of_entity", review="pending", seconds=None, suffix="0"):
+    finding = Finding(
+        kind="target",
+        relation="binds",
+        target_name="protein",
+        uniprot=uniprot,
+        protein_role=role,
+        sentence_ids=[f"{pmcid}:s0001"],
+        study_type="human",
+    )
+    return FindingRecord(
+        id=f"{run_id}:{suffix}",
+        run_id=run_id,
+        entity_id=entity,
+        finding=finding,
+        pmcid=pmcid,
+        paper_title="Paper",
+        evidence=[_sentence(pmcid)],
+        judgement=_judgement(verdict),
+        review=review,
+        review_seconds=seconds,
+    )
+
+
+def _disease(entity, run_id, name, role, suffix):
+    finding = Finding(
+        kind="disease",
+        disease_name=name,
+        mondo="MONDO:0008315",
+        disease_role=role,
+        sentence_ids=["PMC1:s0002"],
+        study_type="human",
+    )
+    return FindingRecord(
+        id=f"{run_id}:{suffix}",
+        run_id=run_id,
+        entity_id=entity,
+        finding=finding,
+        pmcid="PMC1",
+        paper_title="Paper",
+        evidence=[_sentence("PMC1")],
+        judgement=_judgement("supported"),
+        disease_label=name,
+    )
+
+
+def _run(entity, mode="agent", steps=None):
+    return {
+        "run_id": f"run-{mode}-{entity}",
+        "mode": mode,
+        "entity_id": entity,
+        "tokens": {"prompt_tokens": 100, "completion_tokens": 20},
+        "steps": steps or [],
+    }
+
+
+def _bundle():
+    from curagent.evaluate import GoldEntity, ManualRow
+
+    gold = [
+        GoldEntity("E1", "peptide", ["Q1"], ["Prostate cancer"]),
+        GoldEntity("E2", "peptide", ["Q1", "Q2"], []),
+        GoldEntity("E3", "peptide", ["Q1"], []),
+        GoldEntity("E4", "peptide", ["Q1"], []),
+        GoldEntity("E5", "peptide", ["Q1"], []),
+        GoldEntity("E6", "small molecule", [], ["Glioma"]),
+        GoldEntity("E7", "peptide", ["Q1"], []),
+    ]
+    e1_steps = [
+        {"tool": "record_finding", "result": json.dumps({"status": "accepted", "finding": 0})},
+        {
+            "tool": "record_finding",
+            "result": json.dumps(
+                {"status": "rejected", "errors": ["The cited sentences do not name the tracer."]}
+            ),
+        },
+    ]
+    runs = [_run(entity, steps=e1_steps if entity == "E1" else None) for entity in ("E1", "E2", "E3", "E4", "E5", "E6")]
+    runs.append(_run("E1", mode="corroborate"))
+    findings = [
+        _target("E1", "run-agent-E1", "Q1", "PMC1", review="accepted", seconds=120, suffix="t"),
+        _target("E2", "run-agent-E2", "Q1", "PMC3", suffix="t"),
+        _target("E3", "run-agent-E3", "Q1", "PMC4", suffix="t1"),
+        _target("E3", "run-agent-E3", "Q9", "PMC5", suffix="t2"),
+        _target("E4", "run-agent-E4", "Q9", "PMC6", suffix="t"),
+        _target("E5", "run-agent-E5", "Q1", "PMC7", verdict="partial", suffix="t"),
+        _target("E6", "run-agent-E6", "Q1", "PMC8", suffix="t"),
+        _disease("E1", "run-agent-E1", "prostate cancer", "study_population", "d1"),
+        _disease("E1", "run-agent-E1", "headache", "background", "d2"),
+        _target("E2", "run-agent-E2", "P999", "PMC3", role="biomarker", suffix="trap"),
+        _target("E1", "run-corroborate-E1", "Q1", "PMC2", suffix="c"),
+    ]
+    l0 = {
+        "E1": L0Result(
+            entity_id="E1",
+            usecase="tracers",
+            model="grok",
+            created="2026-12-18T00:00:00+00:00",
+            claims=[
+                L0Claim(
+                    kind="target",
+                    name="FOLH1",
+                    relation="binds",
+                    claim="binds",
+                    uniprot="Q1",
+                    verdict="supported",
+                    citations=[
+                        L0Citation(pmid="1", exists=True, mentions_entity=False),
+                        L0Citation(pmid="2", exists=True, mentions_entity=True),
+                    ],
+                )
+            ],
+        ),
+        "E4": L0Result(
+            entity_id="E4",
+            usecase="tracers",
+            model="grok",
+            created="2026-12-18T00:00:00+00:00",
+            claims=[
+                L0Claim(
+                    kind="target",
+                    name="PSMA",
+                    relation="binds",
+                    claim="binds",
+                    verdict="no_citation",
+                    citations=[],
+                )
+            ],
+        ),
+    }
+    manual = [
+        ManualRow("E1", "Q1", "binds", "PMC1", "sentence", 9),
+        ManualRow("E1", "Q1", "binds", "PMC9", "sentence", 0),
+        ManualRow("E5", "", "", "", "", 3),
+    ]
+    return gold, findings, runs, l0, manual
+
+
+def _row(markdown: str, label: str) -> str:
+    for line in markdown.splitlines():
+        if line.startswith(f"| {label} |"):
+            return line
+    raise AssertionError(f"no row for {label}")
+
+
+def test_score_covers_every_status(monkeypatch):
+    monkeypatch.setenv("CURAGENT_PRICE_IN", "1")
+    monkeypatch.setenv("CURAGENT_PRICE_OUT", "2")
+    gold, findings, runs, l0, manual = _bundle()
+    markdown = render_metrics(gold, findings, runs, l0, manual)
+
+    assert _row(markdown, "A agent") == (
+        "| A agent | 80% (4/5) | 50% (3/6) | 60% (3/5) | 50% (1/2) | 86% (6/7) | 2 | 0.7 | 0.3 | 120 | 0.0001 |"
+    )
+    assert _row(markdown, "L1 pipeline") == (
+        "| L1 pipeline | — | — | — | — | — | — | — | — | — | — |"
+    )
+    assert _row(markdown, "L0 plain LLM") == (
+        "| L0 plain LLM | 100% (2/2) | 50% (1/2) | 50% (1/2) | 50% (1/2) | 100% (1/1) | — | — | — | — | — |"
+    )
+    assert _row(markdown, "M manual") == (
+        "| M manual | 50% (1/2) | 50% (1/2) | 100% (1/1) | — | — | — | 12.0 | 6.0 | — | — |"
+    )
+    assert "Before corroboration: 0% (0/6). After: 17% (1/6)." in markdown
+    assert "Check 1 accepted 10 findings and rejected 1" in markdown
+    assert "Disease precision" in markdown
+    assert "100% (1/1)" in markdown
+    assert "- `E2`: Q2" in markdown
+    assert "- `E4`: Q1" in markdown
+    assert "| E1 | Q1 | correct | Q1 | not run | — | correct | Q1 | correct | Q1 |" in markdown
+    assert "| E3 | Q1 | partly | Q1;Q9 |" in markdown
+    assert "| E4 | Q1 | conflict | Q9 |" in markdown
+    assert "| E5 | Q1 | none | — |" in markdown
+    assert "| E6 | — | new | Q1 |" in markdown
+    assert "| E7 | Q1 | not run | — | not run | — | not run | — | not run | — |" in markdown
+    assert "| no_citation | 1 |" in markdown
+    assert "Corroborate runs do not add predictions." in markdown
+
+
+def test_partial_verdicts_count_only_when_asked():
+    from curagent.evaluate import GoldEntity
+
+    gold = [GoldEntity("E5", "peptide", ["Q1"], [])]
+    findings = [_target("E5", "run-agent-E5", "Q1", "PMC7", verdict="partial")]
+    runs = [_run("E5")]
+    plain = render_metrics(gold, findings, runs, {}, [])
+    partial = render_metrics(gold, findings, runs, {}, [], partial=True)
+    assert "| E5 | Q1 | none | — |" in plain
+    assert "| E5 | Q1 | correct | Q1 |" in partial
+
+
+def test_entity_status_labels():
+    assert entity_status(["Q1"], None, False) == "not run"
+    assert entity_status(["Q1"], set(), True) == "none"
+    assert entity_status([], {"Q1"}, True) == "new"
+    assert entity_status(["Q1"], {"Q1"}, True) == "correct"
+    assert entity_status(["Q1", "Q2"], {"Q1"}, True) == "correct"
+    assert entity_status(["Q1"], {"Q1", "Q9"}, True) == "partly"
+    assert entity_status(["Q1"], {"Q9"}, True) == "conflict"
+
+
+def test_last_l0_line_wins_and_metrics_file_is_written(tmp_path):
+    from curagent.evaluate import GoldEntity
+
+    root = tmp_path / "tracers"
+    write_eval_set(root / "eval" / "eval_set.csv", [GoldEntity("E1", "peptide", ["Q1"], [])])
+    baseline = root / "baselines" / "l0.jsonl"
+    baseline.parent.mkdir(parents=True)
+    first = L0Result(
+        entity_id="E1", usecase="tracers", model="grok", created="t",
+        claims=[L0Claim(kind="target", name="wrong", relation="binds", claim="c", uniprot="Q9", verdict="supported", citations=[])],
+    )
+    second = L0Result(
+        entity_id="E1", usecase="tracers", model="grok", created="t",
+        claims=[L0Claim(kind="target", name="right", relation="binds", claim="c", uniprot="Q1", verdict="supported", citations=[])],
+    )
+    baseline.write_text(first.model_dump_json() + "\n" + second.model_dump_json() + "\n", encoding="utf-8")
+    markdown = write_metrics(root)
+    assert (root / "eval" / "metrics.md").read_text(encoding="utf-8") == markdown
+    assert "| E1 | Q1 | not run | — | not run | — | correct | Q1 | not run | — |" in markdown
+
+
+def test_cli_writes_the_eval_set_and_refuses_unknown_ids(tmp_path, capsys):
+    dest = tmp_path / "eval_set.csv"
+    main(["--root", str(tmp_path), "eval-set", "--table", str(TABLE), "--ids", "[68Ga]Ga-PSMA-11", "-o", str(dest)])
+    assert "Q04609" in dest.read_text(encoding="utf-8")
+    try:
+        main(["--root", str(tmp_path), "eval-set", "--table", str(TABLE), "--ids", "no-such-tracer", "-o", str(dest)])
+    except ValueError as exc:
+        assert "no-such-tracer" in str(exc)
+    else:
+        raise AssertionError("unknown id was accepted")
+    captured = capsys.readouterr()
+    assert "wrote 1 entity" in captured.out
