@@ -1,0 +1,1323 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Evidence-grounded curation of radiotracers. How the software works, and how to use it.">
+      
+      
+      
+        <link rel="canonical" href="https://nomis-c.github.io/curagent/evaluation/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Evaluation: how this part works - curagent manual</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#evaluation-how-this-part-works" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="curagent manual" class="md-header__button md-logo" aria-label="curagent manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            curagent manual
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Evaluation: how this part works
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/nomis-c/curagent" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nomis-c/curagent
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="curagent manual" class="md-nav__button md-logo" aria-label="curagent manual" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    curagent manual
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/nomis-c/curagent" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nomis-c/curagent
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Manual
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../agentsync/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collaboration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where-this-part-sits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where this part sits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-has-to-exist-before-a-command-is-useful" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What has to exist before a command is useful
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-four-approaches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The four approaches
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#building-the-answer-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Building the answer key
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Building the answer key">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-the-25-are-chosen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the 25 are chosen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-25-that-are-on-disk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The 25 that are on disk
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#status-of-one-entity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Status of one entity
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-numbers-in-the-top-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The numbers in the top table
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The numbers in the top table">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-small-made-up-score" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A small made-up score
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#minutes-tokens-euros" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Minutes, tokens, euros
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-rest-of-the-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The rest of the report
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-screen-and-export" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review screen and export
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-on-disk-right-now" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is on disk right now
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="evaluation-how-this-part-works">Evaluation: how this part works<a class="headerlink" href="#evaluation-how-this-part-works" title="Permanent link">&para;</a></h1>
+<p>This page is a picture of the evaluation slice (person C): the answer key, the score report, the review screen, and the export. It describes what <code>curagent eval-set</code>, <code>curagent eval</code>, and <code>curagent export</code> do in this repo. The shared field names stay in <code>schema.md</code> and <code>AGENTS.md</code>. The behaviour below is what <code>curagent/evaluate.py</code>, <code>curagent/store.py</code>, <code>curagent/cli.py</code>, and <code>app.py</code> do today.</p>
+<h2 id="where-this-part-sits">Where this part sits<a class="headerlink" href="#where-this-part-sits" title="Permanent link">&para;</a></h2>
+<p>Three people share one pipeline. A runs the agent, the fixed pipeline, and the plain-LLM baseline. B reads papers and looks up UniProt and MONDO. C hides the known answers, scores everyone against them, and gives a person a screen to accept or reject findings.</p>
+<pre class="mermaid"><code>flowchart LR
+  table["Tracer table&lt;br/&gt;data/input/10_diseases_expanded.csv"]
+  agent["A and B&lt;br/&gt;agent, pipeline, corroboration, L0"]
+  key["C builds the answer key&lt;br/&gt;eval/eval_set.csv"]
+  score["C scores four approaches&lt;br/&gt;eval/metrics.md"]
+  review["C review screen&lt;br/&gt;Accept or Reject"]
+  export["C export&lt;br/&gt;accepted.csv"]
+
+  table --&gt; key
+  table --&gt; agent
+  agent --&gt; findings["findings.jsonl&lt;br/&gt;runs/*.json&lt;br/&gt;baselines/l0.jsonl"]
+  key --&gt; score
+  findings --&gt; score
+  findings --&gt; review
+  review --&gt; findings
+  findings --&gt; export</code></pre>
+<p>The agent is never shown <code>known_uniprot</code> or <code>known_diseases</code>. Those two columns are the answer key.</p>
+<h2 id="what-has-to-exist-before-a-command-is-useful">What has to exist before a command is useful<a class="headerlink" href="#what-has-to-exist-before-a-command-is-useful" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Reads</th>
+<th>Writes</th>
+<th>Ready today?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>curagent eval-set</code></td>
+<td>The tracer table only</td>
+<td><code>data/tracers/eval/eval_set.csv</code></td>
+<td>Yes. The 25-entity key is already written.</td>
+</tr>
+<tr>
+<td><code>curagent eval</code></td>
+<td>The key, plus whatever of the files below exist</td>
+<td><code>data/tracers/eval/metrics.md</code></td>
+<td>The command runs. Every approach is <code>not run</code> until the other files arrive.</td>
+</tr>
+<tr>
+<td><code>curagent export</code></td>
+<td><code>findings.jsonl</code></td>
+<td><code>data/tracers/accepted.csv</code></td>
+<td>Waiting on findings.</td>
+</tr>
+<tr>
+<td><code>streamlit run app.py</code></td>
+<td>Findings, runs, L0</td>
+<td>Review fields back into <code>findings.jsonl</code></td>
+<td>Waiting on findings. Needs <code>streamlit</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><code>curagent eval</code> does not need every file. A missing file means that approach did not run. The report is then a row of <code>—</code> and a per-entity status of <code>not run</code>.</p>
+<p>Files the score reads, all under <code>data/tracers/</code> unless <code>--root</code> or <code>CURAGENT_DATA</code> says otherwise:</p>
+<div class="highlight"><pre><span></span><code>data/tracers/
+  findings.jsonl            one FindingRecord per line          from the agent, pipeline, judge, corroboration
+  runs/*.json               one trace per run                   mode is agent, pipeline, or corroborate
+  baselines/l0.jsonl        one L0Result per line               plain LLM; the last line per entity is kept
+  eval/eval_set.csv         the hidden answer key               this part, already written
+  eval/manual.csv           hand curation                      optional; approach M
+  eval/metrics.md           the report                          this part writes it
+  accepted.csv              accepted cells                      this part writes it
+</code></pre></div>
+<p>A run, a finding, an L0 line, or a manual row whose entity is outside the eval set is ignored. Tokens from those runs are ignored too.</p>
+<h2 id="the-four-approaches">The four approaches<a class="headerlink" href="#the-four-approaches" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Name in the report</th>
+<th>Where the predictions come from</th>
+<th>A prediction is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A agent</td>
+<td>A run file with <code>"mode": "agent"</code></td>
+<td>A stored target finding that fills a cell, has a UniProt id, and was judged <code>supported</code></td>
+</tr>
+<tr>
+<td>L1 pipeline</td>
+<td>A run file with <code>"mode": "pipeline"</code></td>
+<td>The same rule as A</td>
+</tr>
+<tr>
+<td>L0 plain LLM</td>
+<td><code>baselines/l0.jsonl</code></td>
+<td>Every target the model names, whatever the verdict</td>
+</tr>
+<tr>
+<td>M manual</td>
+<td><code>eval/manual.csv</code></td>
+<td>Every row that has a UniProt id</td>
+</tr>
+</tbody>
+</table>
+<p>A corroborate run (<code>"mode": "corroborate"</code>) adds extra papers to cells the agent already found. It does not add a prediction, a token total, or a Check 1 count.</p>
+<p><code>curagent eval --partial</code> also treats a judge verdict of <code>partial</code> as a prediction for A and L1, including for disease precision and for <code>no_protein_target</code> cells. The claims-supported ratio stays <code>supported</code> over <code>supported + partial + unsupported</code> either way.</p>
+<pre class="mermaid"><code>flowchart TD
+  rec["One stored finding whose run mode is agent or pipeline"]
+  rec --&gt; kind{"kind is target?"}
+  kind --&gt;|no| disease["Disease path: study_population findings can count for disease precision"]
+  kind --&gt;|yes| cell{"Fills a cell?"}
+  cell --&gt;|no| trap["Left out of the prediction set. A trap role on this finding is still counted"]
+  cell --&gt;|yes| uid{"Has a UniProt id?"}
+  uid --&gt;|no| notarget["no_protein_target. Counted in its own sentence when the judgement is in the prediction set. Left out of the UniProt rates"]
+  uid --&gt;|yes| judge{"Judgement is supported, or partial when --partial is set?"}
+  judge --&gt;|yes| pred["This UniProt id is a prediction for A or L1. A supported judgement also counts in Claims supported"]
+  judge --&gt;|no| claim["partial and unsupported still sit in the Claims supported denominator. supported is the numerator"]</code></pre>
+<p>"Fills a cell" means:</p>
+<ul>
+<li>a target whose <code>protein_role</code> is <code>target_of_entity</code>, or whose <code>relation</code> is <code>no_protein_target</code></li>
+<li>a disease whose <code>disease_role</code> is <code>study_population</code></li>
+</ul>
+<p>Other roles document traps. They stay in <code>findings.jsonl</code> and stay out of the prediction set.</p>
+<h2 id="building-the-answer-key">Building the answer key<a class="headerlink" href="#building-the-answer-key" title="Permanent link">&para;</a></h2>
+<p>The source table is <code>data/input/10_diseases_expanded.csv</code>: 238 rows, one row per tracer and indication. Rows that share a <code>Tracer_ID</code> become one entity. That merge produces 132 tracers.</p>
+<table>
+<thead>
+<tr>
+<th>From the table</th>
+<th>How it is read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Id</td>
+<td>The first nonempty value among <code>Tracer_ID</code>, <code>Drug_ID</code>, <code>entity_id</code>, <code>tracer_id</code></td>
+</tr>
+<tr>
+<td>Type</td>
+<td><code>Type</code>, else <code>type</code>. The first nonempty value is kept.</td>
+</tr>
+<tr>
+<td>Targets</td>
+<td><code>Target protein_ID</code>, else <code>known_uniprot</code>. Split on <code>;</code>. First-seen order. Duplicates dropped.</td>
+</tr>
+<tr>
+<td>Diseases</td>
+<td>A nonempty <code>Disease name</code> cell is one disease, semicolon included. Several rows for the same tracer become several diseases.</td>
+</tr>
+<tr>
+<td>Diseases, eval-set file</td>
+<td><code>known_diseases</code> is split on <code>;</code>. This is how <code>eval_set.csv</code> is read back.</td>
+</tr>
+</tbody>
+</table>
+<p>Empty id cells are skipped. Empty target cells stay empty: the answer key has no UniProt id, and a later prediction on that tracer gets status <code>new</code>.</p>
+<p>The table as merged:</p>
+<ul>
+<li>91 tracers have at least one gold UniProt id (125 target cells)</li>
+<li>41 tracers have an empty target cell</li>
+<li>85 tracers have at least one disease (187 disease names)</li>
+<li><code>Disease_ID</code> is empty on all 238 rows, so disease scoring matches names</li>
+</ul>
+<p>One disease name itself contains a semicolon: <code>[99mTc]Sodium pertechnetate</code> has <code>Bone Diseases; Bone Neoplasms</code> as a single indication, plus <code>Thyroid carcinoma</code>. That tracer is not in the current 25. The eval-set file joins diseases with <code>;</code> and <code>curagent eval</code> splits that column on <code>;</code>, so a name that contains <code>;</code> would be read back as two diseases. The current 25 has no such name.</p>
+<p>Two ids are the same tracer written twice, both with an empty target and the same two diseases: <code>2-[18F]Fluoro-2-Deoxy-D-Glucose</code> and <code>[18F]FDG</code>. Both are in the 25. They are scored as two entities.</p>
+<h3 id="how-the-25-are-chosen">How the 25 are chosen<a class="headerlink" href="#how-the-25-are-chosen" title="Permanent link">&para;</a></h3>
+<p><code>curagent eval-set -n 25</code> (25 is the default):</p>
+<ol>
+<li>Split the 132 tracers into "has a gold target" and "target cell empty".</li>
+<li>When <code>-n</code> is at least 5 and the empty-target group is not empty, reserve <code>max(1, round(n × 0.2))</code> slots for it, and never more slots than that group has. For 25 that is 5. The other slots come from the group that has a target. If that group runs out, the leftover slots are filled from the empty-target group. Below 5, every slot comes from the group that has a target.</li>
+<li>Inside each group, order by SHA1 of the entity id. The sample does not depend on Python's hash randomisation. This table has enough tracers in both groups, so the default sample is 20 with a target and 5 without.</li>
+<li>Write the chosen entities in the original table order. <code>-n</code> larger than the merged table writes every entity, same as <code>--all</code>.</li>
+</ol>
+<p><code>--all</code> writes every entity. <code>--ids a,b,c</code> writes those ids in that order and stops with an error if any id is missing; nothing is written in that case. When <code>--ids</code> is set, <code>-n</code> and <code>--all</code> are not used.</p>
+<p>The written header is <code>entity_id,type,known_uniprot,known_diseases</code>. An older file whose first column is <code>tracer_id</code> still loads.</p>
+<h3 id="the-25-that-are-on-disk">The 25 that are on disk<a class="headerlink" href="#the-25-that-are-on-disk" title="Permanent link">&para;</a></h3>
+<p><code>data/tracers/eval/eval_set.csv</code> has 25 entities, 20 with a gold target (28 target cells), and 20 with at least one disease. Blank target cells are the five rows with an empty UniProt column. They exist so a real protein found later can show up as <code>new</code> and stay out of hit rate. Spaces after <code>;</code> below are only there to make the table readable. The CSV has none, and the loader strips each piece.</p>
+<table>
+<thead>
+<tr>
+<th>Entity</th>
+<th>Type</th>
+<th>Gold UniProt</th>
+<th>Gold diseases</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2-[18F]Fluoro-2-Deoxy-D-Glucose</td>
+<td>small molecule</td>
+<td></td>
+<td>Temporal lobe epilepsy; Diseases of coronary artery</td>
+</tr>
+<tr>
+<td>[68Ga]Ga-DOTA-TOC</td>
+<td>peptide</td>
+<td>P30874</td>
+<td>Neuroendocrine tumour, NOS; Meningioma</td>
+</tr>
+<tr>
+<td>[68Ga]Ga-PSMA-11</td>
+<td>peptide</td>
+<td>Q04609</td>
+<td>Prostate cancer</td>
+</tr>
+<tr>
+<td>[18F]FDG</td>
+<td>small molecule</td>
+<td></td>
+<td>Temporal lobe epilepsy; Diseases of coronary artery</td>
+</tr>
+<tr>
+<td>[111In]In-DTPA-Octreotide</td>
+<td>peptide</td>
+<td></td>
+<td>Neuroendocrine tumour, NOS; Hypercortisolism (Cushing syndrome); Refractory cancer</td>
+</tr>
+<tr>
+<td>[67Ga]Gallium citrate</td>
+<td>small molecule</td>
+<td></td>
+<td>Bronchogenic carcinoma; Lymphoma; Hodgkin lymphoma; Fever of unknown origin; Lung cancer</td>
+</tr>
+<tr>
+<td>[123I]FP-CIT</td>
+<td>small molecule</td>
+<td>Q01959</td>
+<td>Parkinson disease; Lewy body disease; Essential Tremor; Progressive supranuclear palsy; Multiple system atrophy</td>
+</tr>
+<tr>
+<td>[201Tl]Thallium chloride</td>
+<td>small molecule</td>
+<td></td>
+<td>Infarcted myocardium; Myocardial ischemia</td>
+</tr>
+<tr>
+<td>[18F]AlF-FAPI-74</td>
+<td>small molecule</td>
+<td>Q12884</td>
+<td></td>
+</tr>
+<tr>
+<td>[18F]-rhPSMA-7.3</td>
+<td>small molecule</td>
+<td>Q04609</td>
+<td></td>
+</tr>
+<tr>
+<td>[68Ga]Ga-JR11</td>
+<td>peptide</td>
+<td>P30874</td>
+<td>Tumor-Induced Osteomalacia</td>
+</tr>
+<tr>
+<td>[18F]αvβ6-BP</td>
+<td>peptide</td>
+<td>P06756; P05106</td>
+<td>Primary or metastatic cancer; SARS CoV2 Infection; Other specified malignant neoplasms of bronchus or lung</td>
+</tr>
+<tr>
+<td>[68Ga]Ga-Trivehexin</td>
+<td>peptide</td>
+<td>P06756; P05106; P18564</td>
+<td>Pancreatic cancer</td>
+</tr>
+<tr>
+<td>[68Ga]Ga-AE105</td>
+<td>peptide</td>
+<td>Q03405; P00749</td>
+<td>Breast cancer; Neuroendocrine tumour, NOS; Aggressive Cancer</td>
+</tr>
+<tr>
+<td>[111In]In-3BP-227</td>
+<td>small molecule</td>
+<td>P30989</td>
+<td></td>
+</tr>
+<tr>
+<td>[68Ga]Ga-N188</td>
+<td>peptide</td>
+<td>Q96NY8</td>
+<td>Bladder cancer</td>
+</tr>
+<tr>
+<td>[89Zr]Zr-DFO-Atezolizumab</td>
+<td>antibody</td>
+<td>Q9NZQ7</td>
+<td>Cancer</td>
+</tr>
+<tr>
+<td>α-[11C]-methyl-L-tryptophan</td>
+<td>small molecule</td>
+<td>P14902; P08908</td>
+<td>Neuroendocrine tumour, NOS</td>
+</tr>
+<tr>
+<td>[11C]BF-227</td>
+<td>small molecule</td>
+<td>P05067</td>
+<td></td>
+</tr>
+<tr>
+<td>[11C]AZD2184</td>
+<td>small molecule</td>
+<td>P05067</td>
+<td>Alzheimer's disease</td>
+</tr>
+<tr>
+<td>[18F]DPA-714</td>
+<td>small molecule</td>
+<td>P30536</td>
+<td>Triple negative breast cancer; Amyotrophic lateral sclerosis; Alzheimer's disease</td>
+</tr>
+<tr>
+<td>[18F]ISO-1</td>
+<td>small molecule</td>
+<td>Q99720; Q5BJF2</td>
+<td>Cellular Proliferation in Tumors</td>
+</tr>
+<tr>
+<td>[11C]MePPEP</td>
+<td>small molecule</td>
+<td>P21554; P34972</td>
+<td>neurological and psychiatric disorders</td>
+</tr>
+<tr>
+<td>[11C]NE40</td>
+<td>small molecule</td>
+<td>P21554; P34972</td>
+<td></td>
+</tr>
+<tr>
+<td>[11C]MK-3168</td>
+<td>small molecule</td>
+<td>O00519</td>
+<td>Schizophrenia or other primary psychotic disorders</td>
+</tr>
+</tbody>
+</table>
+<p>Repeated UniProt ids on one row are several target cells. <code>[68Ga]Ga-Trivehexin</code> contributes three cells to the 28.</p>
+<h2 id="status-of-one-entity">Status of one entity<a class="headerlink" href="#status-of-one-entity" title="Permanent link">&para;</a></h2>
+<p>Each approach gets its own status. "Ran" means: an agent or pipeline trace exists for A or L1, an L0 line exists for L0, or a manual row exists for M. A trace with no finding still counts as ran, and the status is <code>none</code>.</p>
+<pre class="mermaid"><code>flowchart TD
+  start["One entity under one approach"]
+  start --&gt; ran{"Did this approach run?"}
+  ran --&gt;|no| nr["not run"]
+  ran --&gt;|yes| any{"Any predicted UniProt id?"}
+  any --&gt;|no| none["none"]
+  any --&gt;|yes| gold{"Does the answer key list a target?"}
+  gold --&gt;|no| new["new"]
+  gold --&gt;|yes| hit{"Is any predicted id in the key?"}
+  hit --&gt;|no| conflict["conflict"]
+  hit --&gt;|yes| allin{"Is every predicted id in the key?"}
+  allin --&gt;|yes| correct["correct"]
+  allin --&gt;|no| partly["partly"]</code></pre>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>correct</code></td>
+<td>Every predicted id is in the key. The approach may still have missed other gold ids.</td>
+</tr>
+<tr>
+<td><code>partly</code></td>
+<td>At least one predicted id is in the key, and at least one is not.</td>
+</tr>
+<tr>
+<td><code>conflict</code></td>
+<td>The approach predicted something, and none of it is in the key. Worth a look: the table may be wrong.</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>The approach ran and predicted no UniProt id.</td>
+</tr>
+<tr>
+<td><code>new</code></td>
+<td>The key has no target, and the approach found one. Kept out of coverage, hit rate, and precision.</td>
+</tr>
+<tr>
+<td><code>not run</code></td>
+<td>This approach has no trace, L0 line, or manual row for this entity.</td>
+</tr>
+</tbody>
+</table>
+<p>Same gold list <code>Q04609; P30874</code>, four different outcomes:</p>
+<table>
+<thead>
+<tr>
+<th>Predicted</th>
+<th>Status</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Q04609</code></td>
+<td>correct</td>
+<td>The one prediction is in the key. <code>P30874</code> was missed, and the status is still correct.</td>
+</tr>
+<tr>
+<td><code>Q04609; P99999</code></td>
+<td>partly</td>
+<td>One hit and one extra id.</td>
+</tr>
+<tr>
+<td><code>P99999</code></td>
+<td>conflict</td>
+<td>A prediction, and it is not in the key.</td>
+</tr>
+<tr>
+<td>nothing, but the approach ran</td>
+<td>none</td>
+<td></td>
+</tr>
+<tr>
+<td>anything, and the key target cell is empty</td>
+<td>new</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>An L0 target claim with an empty UniProt field is scored as the token <code>name:</code> plus the claim name, for example <code>name:PSMA</code>. The file itself still has an empty <code>uniprot</code>. That token cannot equal a gold accession, so it pulls precision down and can make the status <code>conflict</code> or <code>partly</code>.</p>
+<p>A manual row with an empty UniProt field means the person searched and found nothing. The entity counts as ran (<code>none</code>, when no other row has an id). Its minutes still count.</p>
+<h2 id="the-numbers-in-the-top-table">The numbers in the top table<a class="headerlink" href="#the-numbers-in-the-top-table" title="Permanent link">&para;</a></h2>
+<p>The three main rates use only entities that this approach ran on and that have at least one gold UniProt id. Status <code>new</code> is outside all three. An entity the approach did not run on is outside all three.</p>
+<p>They are micro rates. An entity with three gold ids weighs three times an entity with one id in hit rate. Coverage is the one rate that counts entities.</p>
+<p>A ratio with a zero denominator is printed as <code>—</code>. Otherwise it is the nearest whole percent plus the raw fraction, for example <code>50% (1/2)</code>.</p>
+<pre class="mermaid"><code>flowchart LR
+  subgraph pool ["Entities that count"]
+    ran["The approach ran"]
+    has["The key lists a UniProt id"]
+  end
+  ran --&gt; use["Scored pool"]
+  has --&gt; use
+  use --&gt; cov["Coverage: how many of them got any prediction"]
+  use --&gt; hit["Hit rate: gold ids recovered, over gold ids"]
+  use --&gt; prec["Precision: predicted ids that are in the key, over predicted ids"]</code></pre>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Formula</th>
+<th>Who it applies to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coverage</td>
+<td>Entities with at least one prediction, divided by entities in the scored pool</td>
+<td>A, L1, L0, M</td>
+</tr>
+<tr>
+<td>Hit rate</td>
+<td>Gold ids that were predicted, divided by gold ids in the scored pool</td>
+<td>A, L1, L0, M</td>
+</tr>
+<tr>
+<td>Precision</td>
+<td>Predicted ids that are in the key, divided by predicted ids</td>
+<td>A, L1, L0, M</td>
+</tr>
+<tr>
+<td>Papers not naming entity</td>
+<td>See the two definitions under this table</td>
+<td>A, L1, L0. <code>—</code> for M, and <code>—</code> when there is nothing to divide by</td>
+</tr>
+<tr>
+<td>Claims supported</td>
+<td><code>supported</code> divided by <code>supported + partial + unsupported</code></td>
+<td>A, L1, L0. <code>invalid_id</code> and <code>no_citation</code> stay out of this fraction</td>
+</tr>
+<tr>
+<td>Traps</td>
+<td>Count of stored findings with a trap role</td>
+<td>A and L1, and only once that approach has run. <code>0</code> is a real zero. <code>—</code> means it did not run</td>
+</tr>
+<tr>
+<td>Min / correct cell</td>
+<td>Minutes divided by gold ids recovered</td>
+<td>M from <code>manual.csv</code>. A from review time, once any review has a time. <code>—</code> when no gold id was recovered</td>
+</tr>
+<tr>
+<td>Min / entity</td>
+<td>Minutes divided by entities the approach ran on</td>
+<td>Same two approaches</td>
+</tr>
+<tr>
+<td>Tokens / entity</td>
+<td>Prompt plus completion tokens, divided by entities the approach ran on</td>
+<td>A and L1. Shown as a whole number</td>
+</tr>
+<tr>
+<td>EUR / entity</td>
+<td>Cost of those tokens, divided by the same entity count</td>
+<td>A and L1, once both prices are set. Four decimal places</td>
+</tr>
+</tbody>
+</table>
+<p>Papers not naming the entity is a call count, not a count of unique papers:</p>
+<ul>
+<li>A and L1: <code>record_finding</code> calls whose rejection error contains the text <code>do not name</code>, divided by <code>record_finding</code> calls whose tool result is <code>accepted</code> or <code>rejected</code>.</li>
+<li>L0: citations with <code>exists</code> true and <code>mentions_entity</code> false, divided by citations with <code>exists</code> true. Disease claims are included. A citation that appears on two claims is counted twice.</li>
+</ul>
+<p>Claims supported counts target findings that fill a cell and have a UniProt id. The entity does not need a gold target, so a good finding on an empty-target tracer raises this number and leaves hit rate unchanged. <code>--partial</code> does not change this column.</p>
+<p>Trap roles, counted on every stored finding of that run mode, with no judgement filter:</p>
+<ul>
+<li>target: <code>biomarker</code>, <code>target_of_other</code>, <code>background</code></li>
+<li>disease: <code>comparison</code>, <code>background</code></li>
+</ul>
+<h3 id="a-small-made-up-score">A small made-up score<a class="headerlink" href="#a-small-made-up-score" title="Permanent link">&para;</a></h3>
+<p>Three entities. A ran on all three. This is an illustration of the arithmetic, not the report on disk.</p>
+<table>
+<thead>
+<tr>
+<th>Entity</th>
+<th>Gold</th>
+<th>A predicted</th>
+<th>Status</th>
+<th>In the scored pool?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E1</td>
+<td>Q04609, P30874</td>
+<td>Q04609</td>
+<td>correct</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>E2</td>
+<td>Q01959</td>
+<td>nothing</td>
+<td>none</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>E3</td>
+<td>empty</td>
+<td>Q12884</td>
+<td>new</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Coverage is 1/2 = <code>50% (1/2)</code>. E1 predicted something. E2 did not. E3 is out.</li>
+<li>Hit rate is 1/3 = <code>33% (1/3)</code>. E1 recovered one gold id out of two. E2 recovered none out of one. E2's miss is in the hit rate.</li>
+<li>Precision is 1/1 = <code>100% (1/1)</code>. E2 predicted nothing, so it adds nothing here.</li>
+<li>"In our table, not confirmed" lists E1's missed <code>P30874</code>, because E1 did predict something else. E2's total miss stays out of that list and stays inside the hit rate.</li>
+</ul>
+<h3 id="minutes-tokens-euros">Minutes, tokens, euros<a class="headerlink" href="#minutes-tokens-euros" title="Permanent link">&para;</a></h3>
+<p>Manual minutes are the sum of the <code>minutes</code> column on rows inside the eval set. The file convention is to put the time on the first row of a tracer and <code>0</code> on the later rows. The scorer adds whatever numbers are there.</p>
+<p>Review minutes for A are the sum of <code>review_seconds</code> on findings this approach stored that a person has accepted or rejected, divided by 60. The denominator of "per entity" is every entity the agent ran, including ones nobody reviewed. The denominator of "per correct cell" is gold ids recovered (<code>pred_hits</code>). L0 and L1 print <code>—</code> in both minute columns.</p>
+<p>On the review screen, the first Accept or Reject of a browser session is stored as 0 seconds. Each later decision stores the seconds since the previous one. A pause longer than 10 minutes is stored as 600 seconds.</p>
+<p>Tokens are summed across every agent run for A, and every pipeline run for L1, for entities in the eval set. Two runs of one entity add their tokens, and the entity still counts once in the denominator. Corroborate runs stay out of both totals.</p>
+<p>EUR uses euros per million tokens:</p>
+<p><code>(prompt tokens / 1_000_000 × PRICE_IN) + (completion tokens / 1_000_000 × PRICE_OUT)</code></p>
+<p>then divided by the number of entities that ran. Both <code>CURAGENT_PRICE_IN</code> and <code>CURAGENT_PRICE_OUT</code> must be set, or the cell is <code>—</code>. The names <code>AICER_PRICE_IN</code> and <code>AICER_PRICE_OUT</code> are accepted. The values are read when the command runs.</p>
+<h2 id="the-rest-of-the-report">The rest of the report<a class="headerlink" href="#the-rest-of-the-report" title="Permanent link">&para;</a></h2>
+<p>After the top table, <code>eval/metrics.md</code> has these sections.</p>
+<p><strong>L0 verdicts.</strong> When any L0 claim was scored, five rows: <code>supported</code>, <code>partial</code>, <code>unsupported</code>, <code>invalid_id</code>, <code>no_citation</code>. When none were, the section says that no L0 baseline has been written for this eval set. The last JSON line for an entity replaces earlier lines for that entity.</p>
+<p><strong>Agent and pipeline details</strong>, once for A and once for L1.</p>
+<ul>
+<li>Check 1 accepted: stored findings whose run mode is agent or pipeline. A rejected tool call never becomes a stored finding.</li>
+<li>Check 1 rejected: <code>record_finding</code> steps in those traces whose result status is <code>rejected</code>.</li>
+<li>Judge verdicts: stored findings with a judgement, counted as supported, partial, unsupported.</li>
+<li>Judge vs curator: among reviewed findings, the pairs supported+accepted, supported+rejected, unsupported+accepted, unsupported+rejected, and the two partial pairs. Agreement is the first and the fourth of those, divided by the four supported/unsupported pairs. Partial is printed and left out of that ratio. With no reviewed finding, the line says no reviewed findings yet.</li>
+<li>Disease precision: study-population disease findings whose judgement is in the prediction set (<code>supported</code>, plus <code>partial</code> when <code>--partial</code> is on). A finding is a hit when its name matches a gold disease name. The name used is <code>disease_label</code> when the lookup filled one, otherwise <code>finding.disease_name</code>, plus every entry in <code>disease_synonyms</code>. Matching ignores case and repeated spaces. Two findings of the same disease count twice. The answer key has names only, because <code>Disease_ID</code> is empty.</li>
+<li>A closing sentence appears when any <code>no_protein_target</code> cell was judged in the prediction set. Those cells have no UniProt id, so they stay out of coverage, hit rate, and precision.</li>
+</ul>
+<p><strong>Second paper.</strong> The cells are agent target findings that are judged <code>supported</code>, fill a cell, have a UniProt id, and are not <code>study_type = review</code>. One cell is one pair <code>(entity, UniProt)</code>. The report gives the share of those cells that have at least two distinct PMCIDs. "Before" uses agent papers. "After" uses the same cells and adds PMCIDs from corroborate findings. Corroboration can raise the numerator. It does not add cells.</p>
+<p><strong>In our table, not confirmed.</strong> Gold ids the approach missed on an entity where it also predicted at least one id. A <code>correct</code> entity can appear here when it found one gold id and missed another. A <code>none</code> entity does not appear here. A <code>new</code> entity does not appear here.</p>
+<p><strong>Per entity.</strong> One row per eval-set entity, in eval-set order. Gold ids, then for each approach a status and the predicted ids in alphabetical order.</p>
+<p><strong>Notes.</strong> A finding whose <code>run_id</code> matches no run file is left out of A and L1, and its record id is listed here.</p>
+<h2 id="review-screen-and-export">Review screen and export<a class="headerlink" href="#review-screen-and-export" title="Permanent link">&para;</a></h2>
+<p><code>streamlit run app.py</code> opens the review screen. The sidebar lists use-case folders under <code>data/</code> other than <code>input</code>, and shows how many findings, runs, L0 entities, and pending reviews that folder has. The filter is pending, accepted, rejected, or all. Each finding shows the cited sentences, the judgement, warnings, and a Europe PMC link of the form <code>https://europepmc.org/article/PMC/{pmcid}</code>. Accept and Reject write <code>review</code>, <code>reviewed_at</code>, and <code>review_seconds</code> back to <code>findings.jsonl</code>. The first decision of the session contributes 0 seconds. A gap over 600 seconds is stored as 600.</p>
+<p><code>curagent export</code> writes <code>accepted.csv</code>. A row is included when <code>review</code> is <code>accepted</code> and the finding fills a cell. An accepted biomarker stays in <code>findings.jsonl</code> and stays out of the CSV.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Taken from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entity_ID</td>
+<td><code>entity_id</code></td>
+</tr>
+<tr>
+<td>Kind</td>
+<td><code>finding.kind</code></td>
+</tr>
+<tr>
+<td>Relation</td>
+<td><code>finding.relation</code></td>
+</tr>
+<tr>
+<td>Target protein_ID</td>
+<td><code>finding.uniprot</code></td>
+</tr>
+<tr>
+<td>Target gene_ID</td>
+<td><code>gene_id</code></td>
+</tr>
+<tr>
+<td>Target_species</td>
+<td><code>finding.species</code></td>
+</tr>
+<tr>
+<td>Disease_ID</td>
+<td><code>finding.mondo</code></td>
+</tr>
+<tr>
+<td>Disease name</td>
+<td><code>disease_label</code>, or <code>finding.disease_name</code> when the label is empty</td>
+</tr>
+<tr>
+<td>Evidence</td>
+<td>sentence ids, joined with <code>;</code></td>
+</tr>
+<tr>
+<td>Quote</td>
+<td>the cited sentence texts, joined with a space</td>
+</tr>
+<tr>
+<td>Source (URL)</td>
+<td><code>https://europepmc.org/article/PMC/{pmcid}</code></td>
+</tr>
+</tbody>
+</table>
+<p>Writes to <code>findings.jsonl</code> take an exclusive lock on a sibling <code>.lock</code> file. A full rewrite is written to a temp file and renamed into place. The review screen and a parallel agent can both write the file.</p>
+<h2 id="what-is-on-disk-right-now">What is on disk right now<a class="headerlink" href="#what-is-on-disk-right-now" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data/tracers/eval/eval_set.csv</code></td>
+<td>Written. The 25 entities in the table above.</td>
+</tr>
+<tr>
+<td><code>data/tracers/eval/metrics.md</code></td>
+<td>Written. All four approaches are <code>—</code>, and every entity is <code>not run</code>.</td>
+</tr>
+<tr>
+<td><code>data/tracers/findings.jsonl</code></td>
+<td>Not created yet. Comes from A after agent or pipeline runs and the judge.</td>
+</tr>
+<tr>
+<td><code>data/tracers/runs/*.json</code></td>
+<td>Not created yet. The <code>mode</code> field is what separates A, L1, and corroboration.</td>
+</tr>
+<tr>
+<td><code>data/tracers/baselines/l0.jsonl</code></td>
+<td>Not created yet. Comes from A's L0 baseline.</td>
+</tr>
+<tr>
+<td><code>data/tracers/eval/manual.csv</code></td>
+<td>Not created yet. Optional hand curation for approach M.</td>
+</tr>
+<tr>
+<td><code>data/tracers/accepted.csv</code></td>
+<td>Not created yet. <code>curagent export</code> writes it after someone accepts findings.</td>
+</tr>
+</tbody>
+</table>
+<p><code>data/</code> is gitignored. The answer key is on this machine and is not part of a commit.</p>
+<h2 id="commands">Commands<a class="headerlink" href="#commands" title="Permanent link">&para;</a></h2>
+<p>From the repo, with the package installed:</p>
+<div class="highlight"><pre><span></span><code>curagent<span class="w"> </span>eval-set<span class="w"> </span>--table<span class="w"> </span>data/input/10_diseases_expanded.csv
+curagent<span class="w"> </span><span class="nb">eval</span>
+curagent<span class="w"> </span><span class="nb">eval</span><span class="w"> </span>--partial
+curagent<span class="w"> </span><span class="nb">export</span>
+streamlit<span class="w"> </span>run<span class="w"> </span>app.py
+</code></pre></div>
+<p>Useful flags:</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--usecase NAME</code></td>
+<td>Folder under <code>data/</code>. Default <code>tracers</code>, or <code>CURAGENT_USECASE</code>, or <code>AICER_USECASE</code>.</td>
+</tr>
+<tr>
+<td><code>--root PATH</code></td>
+<td>Use this directory instead of <code>data/{usecase}</code>.</td>
+</tr>
+<tr>
+<td><code>eval-set --table PATH</code></td>
+<td>Required. The source CSV.</td>
+</tr>
+<tr>
+<td><code>eval-set -n 25</code></td>
+<td>Sample size. Default 25.</td>
+</tr>
+<tr>
+<td><code>eval-set --all</code></td>
+<td>Every entity after the merge.</td>
+</tr>
+<tr>
+<td><code>eval-set --ids a,b</code></td>
+<td>Exactly these ids, in this order.</td>
+</tr>
+<tr>
+<td><code>eval-set -o PATH</code></td>
+<td>Where to write the key. Default <code>eval/eval_set.csv</code> under the use-case directory.</td>
+</tr>
+<tr>
+<td><code>eval --partial</code></td>
+<td>Count judge verdict <code>partial</code> as a prediction for A and L1.</td>
+</tr>
+<tr>
+<td><code>export -o PATH</code></td>
+<td>Where to write the CSV. Default <code>accepted.csv</code> under the use-case directory.</td>
+</tr>
+<tr>
+<td><code>CURAGENT_DATA</code></td>
+<td>Data root. <code>AICER_DATA</code> is the fallback. Default is the repo's <code>data/</code> directory.</td>
+</tr>
+<tr>
+<td><code>CURAGENT_PRICE_IN</code>, <code>CURAGENT_PRICE_OUT</code></td>
+<td>Euros per million tokens. Both are required for the EUR column.</td>
+</tr>
+</tbody>
+</table>
+<p>Paths and prices are read when the command runs.</p>
+<p>After A has written findings and runs, run <code>curagent eval</code> again. The same command fills in L0 when <code>baselines/l0.jsonl</code> exists, and M when <code>eval/manual.csv</code> exists. Each missing piece leaves its own row as <code>not run</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.top", "toc.follow", "search.suggest", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
