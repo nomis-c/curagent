@@ -6,7 +6,7 @@ from pathlib import Path
 
 from curagent.config import config
 from curagent.entities import load_entities, search_names
-from curagent.literature import query_slug, search_papers, store_hit
+from curagent.literature import accept_hit, query_slug, search_papers
 from curagent.schema import Entity
 
 MAX_SYNONYM_QUERIES = 5
@@ -54,14 +54,7 @@ def collect_entity(entity: Entity, limit: int = 10) -> dict:
             synonym_queries += 1
         queries += 1
         for hit in search_papers(_quote(name), limit=size):
-            if hit.pmcid in seen or len(saved) >= size:
-                continue
-            seen.add(hit.pmcid)
-            pmcid, error = store_hit(folder, hit)
-            if error is not None:
-                skipped.append({"pmcid": pmcid, "error": error})
-                continue
-            saved.append(pmcid)
+            accept_hit(folder, hit, saved, skipped, seen, limit=size, remember_failures=True)
     return {"saved": saved, "skipped": skipped, "queries": queries}
 
 

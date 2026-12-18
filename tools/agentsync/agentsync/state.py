@@ -6,6 +6,7 @@ import json
 import os
 import time
 from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -69,41 +70,78 @@ def file_lock(path: Path, blocking: bool = True) -> Iterator[bool]:
         fh.close()
 
 
-def default_state() -> dict[str, Any]:
-    return {
-        "branch": "",
-        "pr": None,
-        "live": False,
-        "goal": "",
-        "planned": [],
-        "touched": {},
-        "acks": [],
-        "last_sync": 0,
-        "last_fetch": 0,
-        "commented_keys": [],
-        "pending_findings": [],
-    }
+@dataclass
+class Session:
+    """One working copy's live session. `live` is true only while the published state is active."""
+
+    branch: str = ""
+    pr: int | None = None
+    live: bool = False
+    goal: str = ""
+    planned: list[str] = field(default_factory=list)
+    touched: dict[str, list] = field(default_factory=dict)
+    acks: list[str] = field(default_factory=list)
+    last_sync: float = 0
+    last_fetch: float = 0
+    commented_keys: list[str] = field(default_factory=list)
+    pending_findings: list = field(default_factory=list)
+    published: str = "paused"
+
+    def set_published(self, published: str) -> None:
+        if published not in {"active", "paused", "done"}:
+            published = "active"
+        self.published = published
+        self.live = published == "active"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "branch": self.branch,
+            "pr": self.pr,
+            "live": self.published == "active",
+            "published": self.published,
+            "goal": self.goal,
+            "planned": list(self.planned),
+            "touched": self.touched,
+            "acks": list(self.acks),
+            "last_sync": self.last_sync,
+            "last_fetch": self.last_fetch,
+            "commented_keys": list(self.commented_keys),
+            "pending_findings": list(self.pending_findings),
+        }
+
+    @classmethod
+    def from_dict(cls, raw: dict[str, Any]) -> Session:
+        published = raw.get("published")
+        if published not in {"active", "paused", "done"}:
+            published = "active" if raw.get("live") else "paused"
+        touched = raw.get("touched") if isinstance(raw.get("touched"), dict) else {}
+        pr = raw.get("pr")
+        return cls(
+            branch=str(raw.get("branch") or ""),
+            pr=int(pr) if pr else None,
+            live=published == "active",
+            goal=str(raw.get("goal") or ""),
+            planned=[str(item) for item in raw.get("planned") or []],
+            touched=touched,
+            acks=[str(item) for item in raw.get("acks") or []],
+            last_sync=float(raw.get("last_sync") or 0),
+            last_fetch=float(raw.get("last_fetch") or 0),
+            commented_keys=[str(item) for item in raw.get("commented_keys") or []],
+            pending_findings=list(raw.get("pending_findings") or []),
+            published=str(published),
+        )
 
 
-def load_state(cwd: Path | str | None = None, branch: str | None = None) -> dict[str, Any]:
-    path = local_dir(cwd) / "state.json"
-    state = default_state()
-    stored = read_json(path, {})
-    if isinstance(stored, dict):
-        state.update(stored)
-    if branch is not None and state.get("branch") and state.get("branch") != branch:
-        state["pr"] = None
-        state["live"] = False
-        state["touched"] = {}
-        state["acks"] = []
-        state["commented_keys"] = []
-        state["pending_findings"] = []
-        state["branch"] = branch
-    return state
+def load_state(cwd: Path | str | None = None, branch: str | None = None) -> Session:
+    stored = read_json(local_dir(cwd) / "state.json", {})
+    session = Session.from_dict(stored if isinstance(stored, dict) else {})
+    if branch is not None and session.branch and session.branch != branch:
+        return Session(branch=branch)
+    return session
 
 
-def save_state(state: dict[str, Any], cwd: Path | str | None = None) -> None:
-    write_json(local_dir(cwd) / "state.json", state)
+def save_state(session: Session, cwd: Path | str | None = None) -> None:
+    write_json(local_dir(cwd) / "state.json", session.to_dict())
 
 
 def load_me(cwd: Path | str | None = None) -> dict[str, Any]:
