@@ -1,0 +1,11 @@
+.env
+data/
+pdocs/
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+*.Zone.Identifier
+
+md_files/
+
