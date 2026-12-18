@@ -16,5 +16,7 @@ build/
 .idea/
 .vscode
 .grok
+example.txt
 md_files/
 schema.md
+presentation/
