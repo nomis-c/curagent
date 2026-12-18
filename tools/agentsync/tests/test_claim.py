@@ -1,0 +1,80 @@
+import json
+import subprocess
+from pathlib import Path
+
+from agentsync.cli import main
+from agentsync.gitops import current_branch, staged_files
+from agentsync.status import parse_block
+
+
+def git(cwd: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True, check=True).stdout
+
+
+def run_cli(repo: Path, monkeypatch, *args: str) -> int:
+    monkeypatch.chdir(repo)
+    return main(list(args))
+
+
+def test_claim_on_main_creates_branch_and_empty_commit(repo: Path, fake_gh, monkeypatch, capsys):
+    (repo / "staged.txt").write_text("keep me staged\n", encoding="utf-8")
+    git(repo, "add", "staged.txt")
+    code = run_cli(repo, monkeypatch, "claim", "Europe PMC search", "--files", "curagent/http.py")
+    assert code == 0
+    branch = current_branch(repo)
+    assert branch.startswith("agent/alice/")
+    log = git(repo, "log", "-1", "--pretty=%s").strip()
+    assert log.startswith("agentsync: start")
+    files = git(repo, "show", "--pretty=", "--name-only", "HEAD").strip()
+    assert files == ""
+    assert "staged.txt" in staged_files(repo)
+    remote_branches = git(repo, "ls-remote", "--heads", "origin")
+    assert branch in remote_branches
+    assert fake_gh.labels == {"agent-live"}
+    pr = fake_gh.pr_for_branch(branch)
+    assert pr is not None
+    assert "agent-live" in pr.labels
+    status = parse_block(pr.body)
+    assert status is not None
+    assert status.goal == "Europe PMC search"
+    assert any(f.path == "curagent/http.py" for f in status.files)
+    out = capsys.readouterr().out
+    assert pr.url in out
+
+
+def test_draft_fallback(repo: Path, fake_gh, monkeypatch):
+    fake_gh.fail_draft = True
+    code = run_cli(repo, monkeypatch, "claim", "fallback draft")
+    assert code == 0
+    pr = next(iter(fake_gh.prs.values()))
+    assert pr.title.startswith("[agent WIP]")
+    assert pr.is_draft is False
+    assert fake_gh.created_drafts == [True, False]
+
+
+def test_second_claim_updates_goal(repo: Path, fake_gh, monkeypatch):
+    assert run_cli(repo, monkeypatch, "claim", "first goal", "--files", "a.py") == 0
+    assert run_cli(repo, monkeypatch, "claim", "second goal", "--files", "b.py") == 0
+    assert len(fake_gh.prs) == 1
+    pr = next(iter(fake_gh.prs.values()))
+    status = parse_block(pr.body)
+    assert status is not None
+    assert status.goal == "second goal"
+    assert any(f.path == "b.py" and f.status == "planned" for f in status.files)
+
+
+def test_merged_pr_asks_to_restart(repo: Path, fake_gh, monkeypatch, capsys):
+    assert run_cli(repo, monkeypatch, "claim", "done work") == 0
+    pr = next(iter(fake_gh.prs.values()))
+    pr.state = "MERGED"
+    code = run_cli(repo, monkeypatch, "claim", "again")
+    assert code == 1
+    err = capsys.readouterr().err
+    assert f"PR #{pr.number} of this branch is already merged/closed" in err
+
+
+def test_help_works():
+    try:
+        main(["--help"])
+    except SystemExit as exc:
+        assert exc.code == 0
