@@ -1,14 +1,15 @@
 """Offline tests for the eval set and the metrics report."""
 
+import csv
 import json
 from pathlib import Path
 
+import pytest
+
 from curagent.cli import main
 from curagent.evaluate import (
-    entity_status,
     load_eval_set,
     load_source_table,
-    render_metrics,
     select_entities,
     write_eval_set,
     write_metrics,
@@ -219,6 +220,45 @@ def _bundle():
     return gold, findings, runs, l0, manual
 
 
+def _plant(root: Path, gold, findings, runs, l0, manual) -> None:
+    write_eval_set(root / "eval" / "eval_set.csv", gold)
+    if findings:
+        (root / "findings.jsonl").write_text(
+            "".join(record.model_dump_json() + "\n" for record in findings),
+            encoding="utf-8",
+        )
+    if runs:
+        runs_dir = root / "runs"
+        runs_dir.mkdir(parents=True, exist_ok=True)
+        for run in runs:
+            (runs_dir / f"{run['run_id']}.json").write_text(json.dumps(run), encoding="utf-8")
+    if l0:
+        baseline = root / "baselines" / "l0.jsonl"
+        baseline.parent.mkdir(parents=True, exist_ok=True)
+        baseline.write_text(
+            "".join(result.model_dump_json() + "\n" for result in l0.values()),
+            encoding="utf-8",
+        )
+    if manual:
+        with (root / "eval" / "manual.csv").open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(
+                handle,
+                fieldnames=["entity_id", "uniprot", "relation", "pmcid", "sentence", "minutes"],
+            )
+            writer.writeheader()
+            for row in manual:
+                writer.writerow(
+                    {
+                        "entity_id": row.entity_id,
+                        "uniprot": row.uniprot,
+                        "relation": row.relation,
+                        "pmcid": row.pmcid,
+                        "sentence": row.sentence,
+                        "minutes": row.minutes,
+                    }
+                )
+
+
 def _row(markdown: str, label: str) -> str:
     for line in markdown.splitlines():
         if line.startswith(f"| {label} |"):
@@ -226,11 +266,12 @@ def _row(markdown: str, label: str) -> str:
     raise AssertionError(f"no row for {label}")
 
 
-def test_score_covers_every_status(monkeypatch):
+def test_score_covers_every_status(monkeypatch, tmp_path):
     monkeypatch.setenv("CURAGENT_PRICE_IN", "1")
     monkeypatch.setenv("CURAGENT_PRICE_OUT", "2")
-    gold, findings, runs, l0, manual = _bundle()
-    markdown = render_metrics(gold, findings, runs, l0, manual)
+    root = tmp_path / "tracers"
+    _plant(root, *_bundle())
+    markdown = write_metrics(root)
 
     assert _row(markdown, "A agent") == (
         "| A agent | 80% (4/5) | 50% (3/6) | 60% (3/5) | 50% (1/2) | 86% (6/7) | 2 | 0.7 | 0.3 | 120 | 0.0001 |"
@@ -251,6 +292,7 @@ def test_score_covers_every_status(monkeypatch):
     assert "- `E2`: Q2" in markdown
     assert "- `E4`: Q1" in markdown
     assert "| E1 | Q1 | correct | Q1 | not run | — | correct | Q1 | correct | Q1 |" in markdown
+    assert "| E2 | Q1;Q2 | correct | Q1 | not run | — | not run | — | not run | — |" in markdown
     assert "| E3 | Q1 | partly | Q1;Q9 |" in markdown
     assert "| E4 | Q1 | conflict | Q9 |" in markdown
     assert "| E5 | Q1 | none | — |" in markdown
@@ -260,26 +302,18 @@ def test_score_covers_every_status(monkeypatch):
     assert "Corroborate runs do not add predictions." in markdown
 
 
-def test_partial_verdicts_count_only_when_asked():
+def test_partial_verdicts_count_only_when_asked(tmp_path):
     from curagent.evaluate import GoldEntity
 
+    root = tmp_path / "tracers"
     gold = [GoldEntity("E5", "peptide", ["Q1"], [])]
     findings = [_target("E5", "run-agent-E5", "Q1", "PMC7", verdict="partial")]
     runs = [_run("E5")]
-    plain = render_metrics(gold, findings, runs, {}, [])
-    partial = render_metrics(gold, findings, runs, {}, [], partial=True)
+    _plant(root, gold, findings, runs, {}, [])
+    plain = write_metrics(root)
+    partial = write_metrics(root, partial=True)
     assert "| E5 | Q1 | none | — |" in plain
     assert "| E5 | Q1 | correct | Q1 |" in partial
-
-
-def test_entity_status_labels():
-    assert entity_status(["Q1"], None, False) == "not run"
-    assert entity_status(["Q1"], set(), True) == "none"
-    assert entity_status([], {"Q1"}, True) == "new"
-    assert entity_status(["Q1"], {"Q1"}, True) == "correct"
-    assert entity_status(["Q1", "Q2"], {"Q1"}, True) == "correct"
-    assert entity_status(["Q1"], {"Q1", "Q9"}, True) == "partly"
-    assert entity_status(["Q1"], {"Q9"}, True) == "conflict"
 
 
 def test_last_l0_line_wins_and_metrics_file_is_written(tmp_path):
@@ -307,11 +341,7 @@ def test_cli_writes_the_eval_set_and_refuses_unknown_ids(tmp_path, capsys):
     dest = tmp_path / "eval_set.csv"
     main(["--root", str(tmp_path), "eval-set", "--table", str(TABLE), "--ids", "[68Ga]Ga-PSMA-11", "-o", str(dest)])
     assert "Q04609" in dest.read_text(encoding="utf-8")
-    try:
+    with pytest.raises(ValueError, match="no-such-tracer"):
         main(["--root", str(tmp_path), "eval-set", "--table", str(TABLE), "--ids", "no-such-tracer", "-o", str(dest)])
-    except ValueError as exc:
-        assert "no-such-tracer" in str(exc)
-    else:
-        raise AssertionError("unknown id was accepted")
     captured = capsys.readouterr()
     assert "wrote 1 entity" in captured.out

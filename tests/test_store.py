@@ -1,5 +1,6 @@
 """Offline tests for findings.jsonl writes and the accepted-cell export."""
 
+import json
 from datetime import datetime, timedelta, timezone
 
 from curagent.schema import Finding, FindingRecord, Sentence
@@ -7,6 +8,7 @@ from curagent.store import (
     append_finding,
     export_accepted,
     load_findings,
+    load_runs,
     review_gap_seconds,
     update_review,
 )
@@ -80,3 +82,35 @@ def test_export_keeps_accepted_cells_only(tmp_path):
     assert rows[0]["Quote"] == "It bound FAP."
     assert rows[0]["Source (URL)"] == "https://europepmc.org/article/PMC/PMC1"
     assert dest.read_text(encoding="utf-8").count("\n") == 2
+
+
+def test_load_runs_keeps_check_results_and_drops_step_json(tmp_path):
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    (runs / "b.json").write_text(
+        json.dumps(
+            {
+                "run_id": "b",
+                "mode": "agent",
+                "entity_id": "E1",
+                "tokens": {"prompt_tokens": 3, "completion_tokens": 4},
+                "steps": [
+                    {"tool": "search_papers", "result": "{}"},
+                    {
+                        "tool": "record_finding",
+                        "result": json.dumps(
+                            {"status": "rejected", "errors": ["The cited sentences do not name the tracer."]}
+                        ),
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    loaded = load_runs(runs)
+    assert len(loaded) == 1
+    assert loaded[0].prompt_tokens == 3
+    assert loaded[0].completion_tokens == 4
+    assert len(loaded[0].record_findings) == 1
+    assert loaded[0].record_findings[0].status == "rejected"
+    assert loaded[0].record_findings[0].does_not_name

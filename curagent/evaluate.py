@@ -1,53 +1,19 @@
-"""Eval set and the metrics report (schema step 11).
-
-The answer key is the use-case table, with known targets and diseases hidden
-from the agent. Four approaches are scored against it:
-
-- A: agent runs (trace mode ``agent``)
-- L1: fixed pipeline runs (trace mode ``pipeline``)
-- L0: plain LLM baseline (baselines/l0.jsonl, last line per entity)
-- M: hand curation (eval/manual.csv)
-
-A prediction for A and L1 is a target finding that fills a cell, carries a
-UniProt ID, and was judged ``supported``. ``--partial`` also counts ``partial``.
-Records from a corroborate run never count as a prediction. For L0 every
-target the model names is a prediction. For M every manual row with a UniProt
-ID is a prediction.
-
-Status of one entity under one approach:
-
-- correct: every predicted target is in our table
-- partly: some predicted targets are in our table
-- conflict: predicted targets, none in our table
-- none: the approach ran and predicted nothing
-- new: our table has no target and the approach found one (not scored)
-- not run: the approach did not run on this entity
-
-Coverage, hit rate, and precision use only entities the approach ran on that
-have a gold target. ``new`` is left out of those three numbers.
-
-Hit rate is micro recall: gold UniProt IDs that were predicted, over gold
-UniProt IDs. Precision is the share of predicted UniProt IDs that are in the
-table. Coverage is the share of those entities that received any prediction.
-"In our table, not confirmed" lists gold targets an approach missed on an
-entity where it did predict something else.
-"""
+"""Eval set and the metrics report (schema step 11)."""
 
 from __future__ import annotations
 
 import csv
 import hashlib
-import json
 import os
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from curagent.schema import L0Result
-from curagent.store import load_findings
+from curagent.store import Run, load_findings, load_l0, load_runs
 
 APPROACHES = ("A", "L1", "L0", "M")
-APPROACH_MODE = {"A": "agent", "L1": "pipeline"}
+LABELS = {"A": "A agent", "L1": "L1 pipeline", "L0": "L0 plain LLM", "M": "M manual"}
 JUDGED = {"supported", "partial", "unsupported"}
 TRAP_PROTEIN_ROLES = {"target_of_other", "biomarker", "background"}
 TRAP_DISEASE_ROLES = {"comparison", "background"}
@@ -246,53 +212,19 @@ def load_manual(path: Path) -> list[ManualRow]:
     return rows
 
 
-def load_runs(runs_dir: Path) -> list[dict]:
-    if not runs_dir.exists():
-        return []
-    runs = []
-    for path in sorted(runs_dir.glob("*.json")):
-        runs.append(json.loads(path.read_text(encoding="utf-8")))
-    return runs
-
-
-def load_l0(path: Path) -> dict[str, L0Result]:
-    """Last line per entity wins."""
-
-    if not path.exists():
-        return {}
-    last: dict[str, L0Result] = {}
-    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-        if not line.strip():
-            continue
-        try:
-            result = L0Result.model_validate_json(line)
-        except Exception as exc:
-            raise ValueError(f"{path}:{line_number}: {exc}") from exc
-        last[result.entity_id] = result
-    return last
-
-
-def _tool_payload(result: str) -> dict:
-    try:
-        payload = json.loads(result)
-    except (json.JSONDecodeError, TypeError):
-        return {}
-    return payload if isinstance(payload, dict) else {}
-
-
-def entity_status(gold: list[str], predicted: set[str] | None, ran: bool) -> str:
+def _entity_status(reference: list[str], predicted: set[str] | None, ran: bool) -> str:
     if not ran:
         return "not run"
     predicted = predicted or set()
-    gold_set = set(gold)
-    if not gold_set and predicted:
+    reference_ids = set(reference)
+    if not reference_ids and predicted:
         return "new"
     if not predicted:
         return "none"
-    overlap = predicted & gold_set
+    overlap = predicted & reference_ids
     if not overlap:
         return "conflict"
-    if predicted <= gold_set:
+    if predicted <= reference_ids:
         return "correct"
     return "partly"
 
@@ -301,17 +233,20 @@ def _accepted_verdicts(partial: bool) -> set[str]:
     return {"supported", "partial"} if partial else {"supported"}
 
 
-def _is_scored_target(record, verdicts: set[str]) -> bool:
+def _judged_target_cell(record) -> bool:
     finding = record.finding
-    if finding.kind != "target":
-        return False
-    if not record.fills_cell:
-        return False
-    if not finding.uniprot:
-        return False
-    if record.judgement is None or record.judgement.verdict not in verdicts:
-        return False
-    return True
+    judgement = record.judgement
+    return bool(
+        finding.kind == "target"
+        and record.fills_cell
+        and finding.uniprot
+        and judgement is not None
+        and judgement.verdict in JUDGED
+    )
+
+
+def _is_prediction(record, verdicts: set[str]) -> bool:
+    return _judged_target_cell(record) and record.judgement.verdict in verdicts
 
 
 def _disease_key(name: str) -> str:
@@ -348,67 +283,79 @@ def _cell(text: str) -> str:
     return text.replace("|", "/").replace("\n", " ")
 
 
-class Score:
-    """Numbers for one approach, filled by ``score``."""
-
-    def __init__(self, name: str):
-        self.name = name
-        self.ran: set[str] = set()
-        self.predicted: dict[str, set[str]] = defaultdict(set)
-        self.gold_hits = 0
-        self.gold_total = 0
-        self.pred_hits = 0
-        self.pred_total = 0
-        self.covered = 0
-        self.scored_entities = 0
-        self.claims_supported = 0
-        self.claims_judged = 0
-        self.traps = 0
-        self.papers_not_naming = 0
-        self.papers_seen = 0
-        self.check_accepted = 0
-        self.check_rejected = 0
-        self.judge_counts = {"supported": 0, "partial": 0, "unsupported": 0}
-        self.review_counts: dict[tuple[str, str], int] = defaultdict(int)
-        self.disease_hits = 0
-        self.disease_preds = 0
-        self.disease_records: list = []
-        self.minutes = 0.0
-        self.review_seconds = 0.0
-        self.review_timed = False
-        self.prompt_tokens = 0
-        self.completion_tokens = 0
-        self.no_target_cells = 0
-        self.l0_verdicts: dict[str, int] = defaultdict(int)
-        self.papers_before = 0
-        self.cells_before = 0
-        self.papers_after = 0
-        self.cells_after = 0
+@dataclass
+class Predictions:
+    ran: set[str] = field(default_factory=set)
+    ids: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
 
 
-def _tally_rates(score: Score, gold_by_id: dict[str, GoldEntity]) -> None:
-    for entity_id in score.ran:
+@dataclass
+class Rates:
+    gold_hits: int = 0
+    gold_total: int = 0
+    pred_hits: int = 0
+    pred_total: int = 0
+    covered: int = 0
+    scored_entities: int = 0
+
+
+@dataclass
+class Checked:
+    papers_seen: int = 0
+    papers_not_naming: int = 0
+    check_accepted: int = 0
+    check_rejected: int = 0
+    traps: int = 0
+    claims_supported: int = 0
+    claims_judged: int = 0
+    no_target_cells: int = 0
+    judge_counts: dict[str, int] = field(
+        default_factory=lambda: {"supported": 0, "partial": 0, "unsupported": 0}
+    )
+    review_counts: dict[tuple[str, str], int] = field(default_factory=lambda: defaultdict(int))
+    review_seconds: float = 0.0
+    review_timed: bool = False
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    disease_hits: int = 0
+    disease_preds: int = 0
+    disease_records: list = field(default_factory=list)
+
+
+@dataclass
+class Plain:
+    papers_seen: int = 0
+    papers_not_naming: int = 0
+    claims_supported: int = 0
+    claims_judged: int = 0
+    verdicts: dict[str, int] = field(default_factory=lambda: defaultdict(int))
+
+
+def _rates(pred: Predictions, gold_by_id: dict[str, GoldEntity]) -> Rates:
+    rates = Rates()
+    for entity_id in pred.ran:
         gold = gold_by_id.get(entity_id)
         if gold is None or not gold.known_uniprot:
             continue
-        predicted = score.predicted.get(entity_id, set())
-        score.scored_entities += 1
-        score.gold_total += len(gold.known_uniprot)
-        score.pred_total += len(predicted)
+        predicted = pred.ids.get(entity_id, set())
+        rates.scored_entities += 1
+        rates.gold_total += len(gold.known_uniprot)
+        rates.pred_total += len(predicted)
         hits = len(set(gold.known_uniprot) & predicted)
-        score.gold_hits += hits
-        score.pred_hits += hits
+        rates.gold_hits += hits
+        rates.pred_hits += hits
         if predicted:
-            score.covered += 1
+            rates.covered += 1
+    return rates
 
 
-def _not_confirmed(score: Score, gold_by_id: dict[str, GoldEntity]) -> list[tuple[str, list[str]]]:
+def _not_confirmed(pred: Predictions, gold_by_id: dict[str, GoldEntity]) -> list[tuple[str, list[str]]]:
     missed = []
-    for entity_id in score.ran:
+    for entity_id in pred.ran:
         gold = gold_by_id.get(entity_id)
         if gold is None or not gold.known_uniprot:
             continue
-        predicted = score.predicted.get(entity_id, set())
+        predicted = pred.ids.get(entity_id, set())
         if not predicted:
             continue
         absent = [accession for accession in gold.known_uniprot if accession not in predicted]
@@ -417,141 +364,148 @@ def _not_confirmed(score: Score, gold_by_id: dict[str, GoldEntity]) -> list[tupl
     return missed
 
 
-def _in_set(entity_id: str, gold_ids: set[str]) -> bool:
-    return entity_id in gold_ids
+def _mode_of(runs: list[Run]) -> dict[str, str]:
+    return {run.run_id: run.mode for run in runs if run.run_id}
 
 
-def _approach_rows(
-    findings,
-    runs: list[dict],
-    l0: dict[str, L0Result],
-    manual: list[ManualRow],
-    partial: bool,
-    gold_ids: set[str],
-) -> tuple[dict[str, Score], list[str]]:
-    verdicts = _accepted_verdicts(partial)
-    mode_of: dict[str, str] = {}
-    notes: list[str] = []
-    scores = {name: Score(name) for name in APPROACHES}
-
+def _predict_checked(runs: list[Run], findings, verdicts: set[str], gold_ids: set[str]) -> dict[str, Predictions]:
+    predictions = {name: Predictions() for name in ("A", "L1")}
     for run in runs:
-        run_id = str(run.get("run_id") or "")
-        mode = str(run.get("mode") or "")
-        entity_id = str(run.get("entity_id") or "")
-        if run_id:
-            mode_of[run_id] = mode
-        if not _in_set(entity_id, gold_ids):
+        approach = {"agent": "A", "pipeline": "L1"}.get(run.mode)
+        if approach is None or run.entity_id not in gold_ids:
             continue
-        tokens = run.get("tokens") or {}
-        for approach, mode_name in APPROACH_MODE.items():
-            if mode == mode_name and entity_id:
-                scores[approach].ran.add(entity_id)
-                scores[approach].prompt_tokens += int(tokens.get("prompt_tokens") or 0)
-                scores[approach].completion_tokens += int(tokens.get("completion_tokens") or 0)
-        if mode in ("agent", "pipeline") and entity_id:
-            approach = "A" if mode == "agent" else "L1"
-            for step in run.get("steps") or []:
-                if step.get("tool") != "record_finding":
-                    continue
-                payload = _tool_payload(step.get("result") or "")
-                status = payload.get("status")
-                if status not in ("accepted", "rejected"):
-                    continue
-                scores[approach].papers_seen += 1
-                errors = [str(error) for error in (payload.get("errors") or [])]
-                if status == "rejected":
-                    scores[approach].check_rejected += 1
-                    if any("do not name" in error for error in errors):
-                        scores[approach].papers_not_naming += 1
-
-    orphan_runs = []
+        predictions[approach].ran.add(run.entity_id)
+    mode_of = _mode_of(runs)
     for record in findings:
-        if not _in_set(record.entity_id, gold_ids):
+        if record.entity_id not in gold_ids:
+            continue
+        approach = {"agent": "A", "pipeline": "L1"}.get(mode_of.get(record.run_id, ""))
+        if approach is None or not _is_prediction(record, verdicts):
+            continue
+        predictions[approach].ids[record.entity_id].add(record.finding.uniprot)
+    return predictions
+
+
+def _checked_columns(
+    runs: list[Run], findings, verdicts: set[str], gold_ids: set[str]
+) -> tuple[dict[str, Checked], list[str]]:
+    checked = {name: Checked() for name in ("A", "L1")}
+    for run in runs:
+        approach = {"agent": "A", "pipeline": "L1"}.get(run.mode)
+        if approach is None or run.entity_id not in gold_ids:
+            continue
+        column = checked[approach]
+        column.prompt_tokens += run.prompt_tokens
+        column.completion_tokens += run.completion_tokens
+        for call in run.record_findings:
+            column.papers_seen += 1
+            if call.status == "rejected":
+                column.check_rejected += 1
+                if call.does_not_name:
+                    column.papers_not_naming += 1
+    mode_of = _mode_of(runs)
+    orphans = []
+    for record in findings:
+        if record.entity_id not in gold_ids:
             continue
         mode = mode_of.get(record.run_id)
         if mode is None:
-            orphan_runs.append(record.id)
+            orphans.append(record.id)
             continue
-        approach_name = {"agent": "A", "pipeline": "L1"}.get(mode)
-        if approach_name is None:
+        approach = {"agent": "A", "pipeline": "L1"}.get(mode)
+        if approach is None:
             continue
-        score = scores[approach_name]
-        score.check_accepted += 1
-        if record.review_seconds is not None and record.review in ("accepted", "rejected"):
-            score.review_seconds += record.review_seconds
-            score.review_timed = True
+        column = checked[approach]
         finding = record.finding
+        column.check_accepted += 1
+        if record.review_seconds is not None and record.review in ("accepted", "rejected"):
+            column.review_seconds += record.review_seconds
+            column.review_timed = True
         if finding.kind == "target" and finding.protein_role in TRAP_PROTEIN_ROLES:
-            score.traps += 1
+            column.traps += 1
         if finding.kind == "disease" and finding.disease_role in TRAP_DISEASE_ROLES:
-            score.traps += 1
+            column.traps += 1
         if finding.kind == "target" and finding.relation == "no_protein_target" and record.fills_cell:
             if record.judgement is not None and record.judgement.verdict in verdicts:
-                score.no_target_cells += 1
-        if record.judgement is not None and record.judgement.verdict in score.judge_counts:
-            score.judge_counts[record.judgement.verdict] += 1
+                column.no_target_cells += 1
+        if record.judgement is not None and record.judgement.verdict in column.judge_counts:
+            column.judge_counts[record.judgement.verdict] += 1
             if record.review in ("accepted", "rejected"):
-                score.review_counts[(record.judgement.verdict, record.review)] += 1
-        if _is_scored_target(record, verdicts):
-            score.predicted[record.entity_id].add(finding.uniprot or "")
-        if (
-            finding.kind == "target"
-            and record.fills_cell
-            and finding.uniprot
-            and record.judgement is not None
-            and record.judgement.verdict in JUDGED
-        ):
-            score.claims_judged += 1
+                column.review_counts[(record.judgement.verdict, record.review)] += 1
+        if _judged_target_cell(record):
+            column.claims_judged += 1
             if record.judgement.verdict == "supported":
-                score.claims_supported += 1
+                column.claims_supported += 1
         if (
             finding.kind == "disease"
             and record.fills_cell
             and record.judgement is not None
             and record.judgement.verdict in verdicts
         ):
-            score.disease_records.append(record)
+            column.disease_records.append(record)
+    notes = []
+    if orphans:
+        notes.append("Findings with no run trace were left out of A and L1: " + ", ".join(orphans))
+    return checked, notes
 
-    if orphan_runs:
-        notes.append(
-            "Findings with no run trace were left out of A and L1: " + ", ".join(orphan_runs)
-        )
 
+def _count_diseases(checked: dict[str, Checked], gold_by_id: dict[str, GoldEntity]) -> None:
+    for column in checked.values():
+        for record in column.disease_records:
+            gold = gold_by_id.get(record.entity_id)
+            if gold is None:
+                continue
+            column.disease_preds += 1
+            names = {_disease_key(name) for name in gold.known_diseases}
+            label = record.disease_label or record.finding.disease_name or ""
+            candidates = {_disease_key(label)} if label else set()
+            candidates.update(_disease_key(name) for name in record.disease_synonyms)
+            if names & candidates:
+                column.disease_hits += 1
+
+
+def _l0_score(l0: dict[str, L0Result], gold_ids: set[str]) -> tuple[Predictions, Plain]:
+    pred = Predictions()
+    plain = Plain()
     for entity_id, result in l0.items():
-        if not _in_set(entity_id, gold_ids):
+        if entity_id not in gold_ids:
             continue
-        score = scores["L0"]
-        score.ran.add(entity_id)
+        pred.ran.add(entity_id)
         for claim in result.claims:
-            score.l0_verdicts[claim.verdict] += 1
+            plain.verdicts[claim.verdict] += 1
             for citation in claim.citations:
                 if not citation.exists:
                     continue
-                score.papers_seen += 1
+                plain.papers_seen += 1
                 if not citation.mentions_entity:
-                    score.papers_not_naming += 1
+                    plain.papers_not_naming += 1
             if claim.kind != "target":
                 continue
-            token = claim.uniprot or f"name:{claim.name}"
-            score.predicted[entity_id].add(token)
+            pred.ids[entity_id].add(claim.uniprot or f"name:{claim.name}")
             if claim.verdict in JUDGED:
-                score.claims_judged += 1
+                plain.claims_judged += 1
                 if claim.verdict == "supported":
-                    score.claims_supported += 1
+                    plain.claims_supported += 1
+    return pred, plain
 
-    minutes_by_entity: dict[str, float] = defaultdict(float)
+
+def _manual_score(manual: list[ManualRow], gold_ids: set[str]) -> tuple[Predictions, float]:
+    pred = Predictions()
+    minutes = 0.0
     for row in manual:
-        if not _in_set(row.entity_id, gold_ids):
+        if row.entity_id not in gold_ids:
             continue
-        scores["M"].ran.add(row.entity_id)
-        minutes_by_entity[row.entity_id] += row.minutes
+        pred.ran.add(row.entity_id)
+        minutes += row.minutes
         if row.uniprot:
-            scores["M"].predicted[row.entity_id].add(row.uniprot)
-    scores["M"].minutes = sum(minutes_by_entity.values())
+            pred.ids[row.entity_id].add(row.uniprot)
+    return pred, minutes
 
-    # Multi-paper support is reported for agent cells, before and after corroboration.
-    agent_cells: dict[tuple[str, str], set[str]] = defaultdict(set)
-    corroborate_cells: dict[tuple[str, str], set[str]] = defaultdict(set)
+
+def _second_paper(findings, runs: list[Run], gold_ids: set[str]) -> tuple[int, int, int]:
+    mode_of = _mode_of(runs)
+    agent: dict[tuple[str, str], set[str]] = defaultdict(set)
+    corroborate: dict[tuple[str, str], set[str]] = defaultdict(set)
     for record in findings:
         finding = record.finding
         if finding.kind != "target" or not finding.uniprot or not record.fills_cell:
@@ -560,89 +514,86 @@ def _approach_rows(
             continue
         if finding.study_type == "review":
             continue
-        if not _in_set(record.entity_id, gold_ids):
+        if record.entity_id not in gold_ids:
             continue
         key = (record.entity_id, finding.uniprot)
         mode = mode_of.get(record.run_id)
         if mode == "agent":
-            agent_cells[key].add(record.pmcid)
+            agent[key].add(record.pmcid)
         elif mode == "corroborate":
-            corroborate_cells[key].add(record.pmcid)
-    score_a = scores["A"]
-    for key, pmcids in agent_cells.items():
-        score_a.cells_before += 1
-        score_a.cells_after += 1
+            corroborate[key].add(record.pmcid)
+    before = 0
+    after = 0
+    for key, pmcids in agent.items():
         if len(pmcids) >= 2:
-            score_a.papers_before += 1
-        if len(pmcids | corroborate_cells.get(key, set())) >= 2:
-            score_a.papers_after += 1
-    return scores, notes
+            before += 1
+        if len(pmcids | corroborate.get(key, set())) >= 2:
+            after += 1
+    return before, after, len(agent)
 
 
-def _match_diseases(score: Score, gold_by_id: dict[str, GoldEntity]) -> None:
-    for record in score.disease_records:
-        gold = gold_by_id.get(record.entity_id)
-        if gold is None:
-            continue
-        score.disease_preds += 1
-        names = {_disease_key(name) for name in gold.known_diseases}
-        label = record.disease_label or record.finding.disease_name or ""
-        candidates = {_disease_key(label)} if label else set()
-        candidates.update(_disease_key(name) for name in record.disease_synonyms)
-        if names & candidates:
-            score.disease_hits += 1
+def _metric_row(
+    name: str,
+    pred: Predictions,
+    rates: Rates,
+    *,
+    papers_not_naming: int,
+    papers_seen: int,
+    claims_supported: int,
+    claims_judged: int,
+    traps: str,
+    minutes: float | None,
+    tokens: tuple[int, int] | None,
+    prices: tuple[float, float] | None,
+) -> str:
+    per_cell = minutes / rates.pred_hits if minutes is not None and rates.pred_hits else None
+    per_entity = minutes / len(pred.ran) if minutes is not None and pred.ran else None
+    token_value = None
+    euro_value = None
+    if tokens is not None and pred.ran:
+        prompt, completion = tokens
+        token_value = (prompt + completion) / len(pred.ran)
+        if prices is not None:
+            euro_value = (
+                prompt / 1_000_000 * prices[0] + completion / 1_000_000 * prices[1]
+            ) / len(pred.ran)
+    return (
+        "| {approach} | {coverage} | {hit} | {precision} | {papers} | {claims} | {traps} | "
+        "{per_cell} | {per_entity} | {tokens} | {euros} |"
+    ).format(
+        approach=LABELS[name],
+        coverage=_fmt_ratio(rates.covered, rates.scored_entities),
+        hit=_fmt_ratio(rates.gold_hits, rates.gold_total),
+        precision=_fmt_ratio(rates.pred_hits, rates.pred_total),
+        papers=_fmt_ratio(papers_not_naming, papers_seen),
+        claims=_fmt_ratio(claims_supported, claims_judged),
+        traps=traps,
+        per_cell=_fmt_number(per_cell),
+        per_entity=_fmt_number(per_entity),
+        tokens=_fmt_number(token_value, 0),
+        euros=_fmt_number(euro_value, 4),
+    )
 
 
-def _minutes_per_correct_cell(score: Score) -> float | None:
-    if score.pred_hits == 0:
-        return None
-    if score.name == "M":
-        if score.minutes == 0 and not score.ran:
-            return None
-        return score.minutes / score.pred_hits
-    if score.name == "A" and score.review_timed:
-        return (score.review_seconds / 60.0) / score.pred_hits
-    return None
-
-
-def _minutes_per_entity(score: Score) -> float | None:
-    if not score.ran:
-        return None
-    if score.name == "M":
-        return score.minutes / len(score.ran)
-    if score.name == "A" and score.review_timed:
-        return (score.review_seconds / 60.0) / len(score.ran)
-    return None
-
-
-def _tokens_per_entity(score: Score) -> float | None:
-    if score.name not in ("A", "L1") or not score.ran:
-        return None
-    return (score.prompt_tokens + score.completion_tokens) / len(score.ran)
-
-
-def _eur_per_entity(score: Score, prices: tuple[float, float] | None) -> float | None:
-    if prices is None or score.name not in ("A", "L1") or not score.ran:
-        return None
-    price_in, price_out = prices
-    euros = score.prompt_tokens / 1_000_000 * price_in + score.completion_tokens / 1_000_000 * price_out
-    return euros / len(score.ran)
-
-
-def render_metrics(
+def _render_metrics(
     gold: list[GoldEntity],
     findings,
-    runs: list[dict],
+    runs: list[Run],
     l0: dict[str, L0Result],
     manual: list[ManualRow],
     partial: bool = False,
 ) -> str:
     gold_by_id = {entity.entity_id: entity for entity in gold}
-    scores, notes = _approach_rows(findings, runs, l0, manual, partial, set(gold_by_id))
-    for score in scores.values():
-        _tally_rates(score, gold_by_id)
-        _match_diseases(score, gold_by_id)
+    gold_ids = set(gold_by_id)
+    verdicts = _accepted_verdicts(partial)
+    predictions = _predict_checked(runs, findings, verdicts, gold_ids)
+    checked, notes = _checked_columns(runs, findings, verdicts, gold_ids)
+    _count_diseases(checked, gold_by_id)
+    predictions["L0"], plain = _l0_score(l0, gold_ids)
+    predictions["M"], manual_minutes = _manual_score(manual, gold_ids)
+    rates = {name: _rates(predictions[name], gold_by_id) for name in APPROACHES}
     prices = _prices()
+    papers_before, papers_after, paper_cells = _second_paper(findings, runs, gold_ids)
 
     n_with_target = sum(1 for entity in gold if entity.known_uniprot)
     n_targets = sum(len(entity.known_uniprot) for entity in gold)
@@ -666,94 +617,111 @@ def render_metrics(
         "| Approach | Coverage | Hit rate | Precision | Papers not naming entity | Claims supported | Traps | Min / correct cell | Min / entity | Tokens / entity | EUR / entity |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
-    labels = {
-        "A": "A agent",
-        "L1": "L1 pipeline",
-        "L0": "L0 plain LLM",
-        "M": "M manual",
-    }
-    for name in APPROACHES:
-        score = scores[name]
-        if score.name == "L0":
-            papers = _fmt_ratio(score.papers_not_naming, score.papers_seen)
-        elif score.papers_seen:
-            papers = _fmt_ratio(score.papers_not_naming, score.papers_seen)
-        else:
-            papers = "—"
-        traps = str(score.traps) if name in ("A", "L1") and score.ran else "—"
+    for name in ("A", "L1"):
+        column = checked[name]
+        pred = predictions[name]
         lines.append(
-            "| {approach} | {coverage} | {hit} | {precision} | {papers} | {claims} | {traps} | {per_cell} | {per_entity} | {tokens} | {euros} |".format(
-                approach=labels[name],
-                coverage=_fmt_ratio(score.covered, score.scored_entities),
-                hit=_fmt_ratio(score.gold_hits, score.gold_total),
-                precision=_fmt_ratio(score.pred_hits, score.pred_total),
-                papers=papers,
-                claims=_fmt_ratio(score.claims_supported, score.claims_judged),
-                traps=traps,
-                per_cell=_fmt_number(_minutes_per_correct_cell(score)),
-                per_entity=_fmt_number(_minutes_per_entity(score)),
-                tokens=_fmt_number(_tokens_per_entity(score), 0),
-                euros=_fmt_number(_eur_per_entity(score, prices), 4),
+            _metric_row(
+                name,
+                pred,
+                rates[name],
+                papers_not_naming=column.papers_not_naming,
+                papers_seen=column.papers_seen,
+                claims_supported=column.claims_supported,
+                claims_judged=column.claims_judged,
+                traps=str(column.traps) if pred.ran else "—",
+                minutes=(column.review_seconds / 60.0) if name == "A" and column.review_timed else None,
+                tokens=(column.prompt_tokens, column.completion_tokens),
+                prices=prices,
             )
         )
+    lines.append(
+        _metric_row(
+            "L0",
+            predictions["L0"],
+            rates["L0"],
+            papers_not_naming=plain.papers_not_naming,
+            papers_seen=plain.papers_seen,
+            claims_supported=plain.claims_supported,
+            claims_judged=plain.claims_judged,
+            traps="—",
+            minutes=None,
+            tokens=None,
+            prices=prices,
+        )
+    )
+    lines.append(
+        _metric_row(
+            "M",
+            predictions["M"],
+            rates["M"],
+            papers_not_naming=0,
+            papers_seen=0,
+            claims_supported=0,
+            claims_judged=0,
+            traps="—",
+            minutes=manual_minutes if predictions["M"].ran else None,
+            tokens=None,
+            prices=prices,
+        )
+    )
 
     lines.extend(["", "## L0 verdicts", ""])
-    if scores["L0"].l0_verdicts:
+    if plain.verdicts:
         lines.append("| Verdict | Claims |")
         lines.append("| --- | --- |")
         for verdict in ("supported", "partial", "unsupported", "invalid_id", "no_citation"):
-            lines.append(f"| {verdict} | {scores['L0'].l0_verdicts.get(verdict, 0)} |")
+            lines.append(f"| {verdict} | {plain.verdicts.get(verdict, 0)} |")
     else:
         lines.append("No L0 baseline has been written for this eval set.")
 
     lines.extend(["", "## Agent and pipeline details", ""])
     for name in ("A", "L1"):
-        score = scores[name]
-        lines.append(f"### {labels[name]}")
+        column = checked[name]
+        lines.append(f"### {LABELS[name]}")
         lines.append("")
         lines.append(
-            f"Check 1 accepted {score.check_accepted} findings and rejected {score.check_rejected} "
+            f"Check 1 accepted {column.check_accepted} findings and rejected {column.check_rejected} "
             f"`record_finding` calls."
         )
-        counts = score.judge_counts
+        counts = column.judge_counts
         lines.append(
             "Judge verdicts: "
             f"{counts['supported']} supported, {counts['partial']} partial, "
             f"{counts['unsupported']} unsupported."
         )
-        reviewed = sum(score.review_counts.values())
+        reviewed = sum(column.review_counts.values())
         if reviewed == 0:
             lines.append("Judge vs curator: no reviewed findings yet.")
         else:
-            agree = score.review_counts[("supported", "accepted")] + score.review_counts[
+            agree = column.review_counts[("supported", "accepted")] + column.review_counts[
                 ("unsupported", "rejected")
             ]
             decided = sum(
-                score.review_counts[(verdict, review)]
+                column.review_counts[(verdict, review)]
                 for verdict in ("supported", "unsupported")
                 for review in ("accepted", "rejected")
             )
             lines.append(
                 "Judge vs curator: "
-                f"{score.review_counts[('supported', 'accepted')]} supported+accepted, "
-                f"{score.review_counts[('supported', 'rejected')]} supported+rejected, "
-                f"{score.review_counts[('unsupported', 'accepted')]} unsupported+accepted, "
-                f"{score.review_counts[('unsupported', 'rejected')]} unsupported+rejected, "
-                f"{score.review_counts[('partial', 'accepted')]} partial+accepted, "
-                f"{score.review_counts[('partial', 'rejected')]} partial+rejected. "
+                f"{column.review_counts[('supported', 'accepted')]} supported+accepted, "
+                f"{column.review_counts[('supported', 'rejected')]} supported+rejected, "
+                f"{column.review_counts[('unsupported', 'accepted')]} unsupported+accepted, "
+                f"{column.review_counts[('unsupported', 'rejected')]} unsupported+rejected, "
+                f"{column.review_counts[('partial', 'accepted')]} partial+accepted, "
+                f"{column.review_counts[('partial', 'rejected')]} partial+rejected. "
                 f"Agreement on supported/unsupported: {_fmt_ratio(agree, decided)}."
             )
         lines.append(
             f"Disease precision (study-population findings judged in the prediction set): "
-            f"{_fmt_ratio(score.disease_hits, score.disease_preds)}."
+            f"{_fmt_ratio(column.disease_hits, column.disease_preds)}."
         )
-        if score.no_target_cells:
+        if column.no_target_cells:
             lines.append(
-                f"{score.no_target_cells} `no_protein_target` cells are kept out of the UniProt scores."
+                f"{column.no_target_cells} `no_protein_target` cells are kept out of the UniProt scores."
             )
         lines.append("")
 
-    score_a = scores["A"]
     lines.extend(
         [
             "## Second paper",
@@ -761,8 +729,8 @@ def render_metrics(
             "Share of agent target cells with at least two supporting papers "
             "(supported, not a review). Corroborate records add papers and never add cells.",
             "",
-            f"Before corroboration: {_fmt_ratio(score_a.papers_before, score_a.cells_before)}. "
-            f"After: {_fmt_ratio(score_a.papers_after, score_a.cells_after)}.",
+            f"Before corroboration: {_fmt_ratio(papers_before, paper_cells)}. "
+            f"After: {_fmt_ratio(papers_after, paper_cells)}.",
             "",
             "## In our table, not confirmed",
             "",
@@ -771,8 +739,8 @@ def render_metrics(
         ]
     )
     for name in APPROACHES:
-        missed = _not_confirmed(scores[name], gold_by_id)
-        lines.append(f"### {labels[name]}")
+        missed = _not_confirmed(predictions[name], gold_by_id)
+        lines.append(f"### {LABELS[name]}")
         lines.append("")
         if not missed:
             lines.append("None.")
@@ -785,21 +753,21 @@ def render_metrics(
     header = "| Entity | Gold |"
     separator = "| --- | --- |"
     for name in APPROACHES:
-        header += f" {labels[name]} status | {labels[name]} predicted |"
+        header += f" {LABELS[name]} status | {LABELS[name]} predicted |"
         separator += " --- | --- |"
     lines.append(header)
     lines.append(separator)
     for entity in gold:
-        gold_ids = ";".join(entity.known_uniprot) or "—"
-        row = f"| {_cell(entity.entity_id)} | {_cell(gold_ids)} |"
+        reference_ids = ";".join(entity.known_uniprot) or "—"
+        row = f"| {_cell(entity.entity_id)} | {_cell(reference_ids)} |"
         for name in APPROACHES:
-            score = scores[name]
-            status = entity_status(
+            pred = predictions[name]
+            status = _entity_status(
                 entity.known_uniprot,
-                score.predicted.get(entity.entity_id),
-                entity.entity_id in score.ran,
+                pred.ids.get(entity.entity_id),
+                entity.entity_id in pred.ran,
             )
-            predicted = ";".join(sorted(score.predicted.get(entity.entity_id, set()))) or "—"
+            predicted = ";".join(sorted(pred.ids.get(entity.entity_id, set()))) or "—"
             row += f" {status} | {_cell(predicted)} |"
         lines.append(row)
     if notes:
@@ -810,17 +778,17 @@ def render_metrics(
     return "\n".join(lines)
 
 
-def score_directory(root: Path, partial: bool = False) -> str:
+def _score_directory(root: Path, partial: bool = False) -> str:
     gold = load_eval_set(root / "eval" / "eval_set.csv")
     findings = load_findings(root / "findings.jsonl")
     runs = load_runs(root / "runs")
     l0 = load_l0(root / "baselines" / "l0.jsonl")
     manual = load_manual(root / "eval" / "manual.csv")
-    return render_metrics(gold, findings, runs, l0, manual, partial=partial)
+    return _render_metrics(gold, findings, runs, l0, manual, partial=partial)
 
 
 def write_metrics(root: Path, partial: bool = False) -> str:
-    markdown = score_directory(root, partial=partial)
+    markdown = _score_directory(root, partial=partial)
     dest = root / "eval" / "metrics.md"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(markdown, encoding="utf-8")

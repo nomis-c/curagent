@@ -10,9 +10,8 @@ Run: streamlit run app.py
 
 from datetime import datetime, timezone
 
-from curagent.evaluate import load_l0, load_runs
 from curagent.files import data_dir, usecase_dir, usecase_name
-from curagent.store import load_findings, review_gap_seconds, update_review
+from curagent.store import load_findings, load_l0, load_runs, review_gap_seconds, update_review
 
 
 def usecase_choices() -> list[str]:
