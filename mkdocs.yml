@@ -1,0 +1,51 @@
+site_name: curagent manual
+site_url: https://nomis-c.github.io/curagent/
+site_description: Evidence-grounded curation of radiotracers. How the software works, and how to use it.
+repo_url: https://github.com/nomis-c/curagent
+repo_name: nomis-c/curagent
+edit_uri: edit/dev/olostep/docs/
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Light mode
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.top
+    - toc.follow
+    - search.suggest
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - tables
+  - toc:
+      permalink: true
+  - attr_list
+
+plugins:
+  - search
+
+nav:
+  - Manual: index.md
+  - Collaboration: agentsync.md

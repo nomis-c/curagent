@@ -14,6 +14,7 @@ ui = ["streamlit", "pandas"]
 
 [dependency-groups]
 dev = ["pytest"]
+docs = ["mkdocs-material>=9.5"]
 
 [project.scripts]
 curagent = "curagent.cli:main"
