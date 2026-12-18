@@ -9,6 +9,9 @@ dependencies = [
     "pysbd",
 ]
 
+[project.optional-dependencies]
+ui = ["streamlit", "pandas"]
+
 [dependency-groups]
 dev = ["pytest"]
 

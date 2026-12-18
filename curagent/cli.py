@@ -1,4 +1,4 @@
-"""Find and store papers for every tracer in a table."""
+"""Find papers for a tracer table, and run the evaluation commands."""
 
 import argparse
 import sys
@@ -6,10 +6,16 @@ from pathlib import Path
 
 from curagent.config import config
 from curagent.entities import load_entities, search_names
+from curagent.evaluate import load_source_table, select_entities, write_eval_set, write_metrics
+from curagent.files import usecase_dir
 from curagent.literature import accept_hit, query_slug, search_papers
-from curagent.schema import Entity
+from curagent.llm import LLMError
+from curagent.schema import Entity, QueryPaper
+from curagent.store import export_accepted
+from curagent.verify import verify_paper, write_verifications
 
 MAX_SYNONYM_QUERIES = 5
+_EVAL_COMMANDS = {"eval-set", "eval", "export", "verify"}
 
 
 def resolve_table(name: str) -> Path:
@@ -58,9 +64,115 @@ def collect_entity(entity: Entity, limit: int = 10) -> dict:
     return {"saved": saved, "skipped": skipped, "queries": queries}
 
 
-def main(argv: list[str] | None = None) -> int:
+def _root(args) -> Path:
+    if args.root:
+        return Path(args.root)
+    return usecase_dir(args.usecase)
+
+
+def cmd_eval_set(args) -> None:
+    entities = load_source_table(Path(args.table))
+    ids = [item.strip() for item in (args.ids or "").split(",") if item.strip()] or None
+    chosen = select_entities(entities, n=None if args.all else args.n, ids=ids)
+    dest = Path(args.output) if args.output else _root(args) / "eval" / "eval_set.csv"
+    write_eval_set(dest, chosen)
+    with_target = sum(1 for entity in chosen if entity.known_uniprot)
+    noun = "entity" if len(chosen) == 1 else "entities"
+    print(f"wrote {len(chosen)} {noun} ({with_target} with a gold target) to {dest}")
+
+
+def cmd_eval(args) -> None:
+    markdown = write_metrics(_root(args), partial=args.partial)
+    print(markdown, end="" if markdown.endswith("\n") else "\n")
+
+
+def cmd_export(args) -> None:
+    root = _root(args)
+    dest = Path(args.output) if args.output else root / "accepted.csv"
+    rows = export_accepted(root / "findings.jsonl", dest)
+    print(f"wrote {len(rows)} accepted cells to {dest}")
+
+
+def cmd_verify(args) -> int:
+    """Judge claims from stored full text. One paper unless --limit says otherwise."""
+
+    names = [args.entity]
+    if args.table:
+        entities = load_entities(Path(args.table))
+        found = entities.get(args.entity)
+        if found is None:
+            print(f"unknown entity id: {args.entity}", file=sys.stderr)
+            return 1
+        names = [found.entity_id, *found.synonyms]
+    folder = config.queries_dir / query_slug(args.entity)
+    paths = sorted(folder.glob("*.json"))
+    if not paths:
+        print(f"no stored papers for {args.entity} in {folder}", file=sys.stderr)
+        return 1
+    chosen = paths[: max(1, args.limit)]
+    records = []
+    try:
+        for path in chosen:
+            paper = QueryPaper.model_validate_json(path.read_text(encoding="utf-8"))
+            records.extend(verify_paper(args.entity, names, paper))
+    except LLMError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    dest = Path(args.output) if args.output else _root(args) / "verification.jsonl"
+    added = write_verifications(dest, records)
+    for record in records:
+        judgement = record.judgement
+        print(
+            f"{record.pmcid}  {record.kind}  {record.name}  {judgement.verdict}  {judgement.reason}"
+        )
+    print(f"wrote {added} verified claims to {dest}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="curagent")
+    parser.add_argument("--usecase", default=None, help="use case folder under data/ (default tracers)")
+    parser.add_argument("--root", default=None, help="use-case directory, overrides --usecase")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    eval_set = sub.add_parser("eval-set", help="write eval/eval_set.csv from a tracer or drug table")
+    eval_set.add_argument("--table", required=True, help="source CSV (Tracer_ID or Drug_ID)")
+    eval_set.add_argument("-n", type=int, default=25, help="sample size (default 25)")
+    eval_set.add_argument("--all", action="store_true", help="keep every entity in the table")
+    eval_set.add_argument("--ids", default="", help="comma-separated entity ids, in this order")
+    eval_set.add_argument("-o", "--output", default=None)
+    eval_set.set_defaults(func=cmd_eval_set)
+
+    evaluate = sub.add_parser("eval", help="score A, L1, L0, and M and write eval/metrics.md")
+    evaluate.add_argument("--partial", action="store_true", help="count judge verdict partial as a prediction")
+    evaluate.set_defaults(func=cmd_eval)
+
+    export = sub.add_parser("export", help="write accepted cells that fill a column to accepted.csv")
+    export.add_argument("-o", "--output", default=None)
+    export.set_defaults(func=cmd_export)
+
+    verify = sub.add_parser("verify", help="judge claims from stored full text, without UniProt or MONDO lookups")
+    verify.add_argument("--entity", required=True, help="tracer or drug id, as stored by the paper search")
+    verify.add_argument("--table", default=None, help="source CSV, used only for name variants")
+    verify.add_argument("--limit", type=int, default=1, help="papers to verify (default 1)")
+    verify.add_argument("-o", "--output", default=None)
+    verify.set_defaults(func=cmd_verify)
+    return parser
+
+
+def _is_eval(argv: list[str]) -> bool:
+    for arg in argv:
+        if arg in _EVAL_COMMANDS:
+            return True
+        if arg in {"--usecase", "--root"} or arg.startswith("--usecase=") or arg.startswith("--root="):
+            return True
+    return False
+
+
+def _collect_main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
-        description="Find and store papers for each tracer in a table."
+        prog="curagent",
+        description="Find and store papers for each tracer in a table. Evaluation commands: eval-set, eval, export, verify.",
     )
     parser.add_argument("table", help="Table name under data/input, or a path to a CSV")
     parser.add_argument("--limit", type=int, default=10, help="Papers to store per tracer (max 20)")
@@ -80,6 +192,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{entity_id}  saved {saved}  skipped {skipped}  queries {result['queries']}")
     print(f"{len(results)} tracers  saved {total_saved}  skipped {total_skipped}")
     return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else list(argv)
+    if _is_eval(args):
+        parsed = build_parser().parse_args(args)
+        code = parsed.func(parsed)
+        return 0 if code is None else code
+    return _collect_main(args)
 
 
 def _quote(name: str) -> str:

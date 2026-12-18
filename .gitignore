@@ -6,7 +6,11 @@ __pycache__/
 *$py.class
 .pytest_cache/
 .venv/
+*.egg-info/
+dist/
+build/
 *.Zone.Identifier
 .idea/
 
 md_files/
+schema.md
