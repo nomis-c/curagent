@@ -18,5 +18,8 @@ agentsync = "agentsync.cli:main"
 [tool.hatch.build.targets.wheel]
 packages = ["agentsync"]
 
+[tool.hatch.build]
+include = ["agentsync/**"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

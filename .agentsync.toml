@@ -1,0 +1,37 @@
+label = "agent-live"
+base = "main"
+branch_prefix = "agent/"
+gate_level = "file"          # file | lines | off
+require_claim = true
+padding = 5                  # lines added on each side before comparing ranges
+stale_minutes = 20           # hackathon pace
+sync_interval = 60           # seconds between PR description updates
+board_ttl = 10               # seconds before hooks trigger a background board refresh
+max_files = 50
+ignore = [".idea/**", "pdocs/**", "data/**", ".env", "uv.lock", "*.lock", ".grok/**"]
+contract = ["curagent/schema.py", "AGENTS.md"]
+
+[people]                     # role -> GitHub login; fill in at the next checkpoint
+A = "<github-login-of-A>"
+B = "<github-login-of-B>"
+C = "<github-login-of-C>"
+
+[owners]                     # path glob -> roles; from AGENTS.md "Layout and owners"
+"curagent/usecase.py" = ["A"]
+"curagent/usecases/**" = ["A"]
+"curagent/config.py" = ["A"]
+"curagent/entities.py" = ["A", "B"]
+"curagent/literature.py" = ["B"]
+"curagent/abbreviations.py" = ["B"]
+"curagent/lookups.py" = ["B"]
+"curagent/http.py" = ["B"]
+"curagent/corroborate.py" = ["B"]
+"curagent/llm.py" = ["A"]
+"curagent/agent.py" = ["A"]
+"curagent/checks.py" = ["A"]
+"curagent/baselines.py" = ["A"]
+"curagent/store.py" = ["A", "C"]
+"curagent/files.py" = ["A", "C"]
+"curagent/evaluate.py" = ["C"]
+"app.py" = ["C"]
+# curagent/cli.py and tests/ belong to everyone: no entry.
