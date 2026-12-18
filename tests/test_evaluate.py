@@ -24,15 +24,31 @@ from curagent.schema import (
     Sentence,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
-TABLE = ROOT / "data" / "input" / "10_diseases_expanded.csv"
+def _source_table(path: Path) -> Path:
+    """A small stand-in for the private tracer table. Tests must not need input/."""
+
+    rows = [
+        "Tracer_ID,Synonyms,Type,Target protein_ID,Disease name",
+        "[68Ga]Ga-PSMA-11,PSMA-11,peptide,Q04609,Prostate cancer",
+        "[68Ga]Ga-PSMA-11,PSMA-11,peptide,Q04609,Prostate cancer",
+        "[68Ga]Ga-FAPI-46,FAPI-46,small molecule,Q12884;P11362;P30874,Pancreatic cancer",
+        '[99mTc]Sodium pertechnetate,,small molecule,,"Bone Diseases; Bone Neoplasms"',
+        "[99mTc]Sodium pertechnetate,,small molecule,,Thyroid carcinoma",
+        "[18F]NaF,,small molecule,,Bone Diseases",
+    ]
+    for index in range(24):
+        rows.append(f"T{index:02d},,peptide,Q{index:04d},Disease {index}")
+    for index in range(5):
+        rows.append(f"E{index:02d},,peptide,,Empty {index}")
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return path
 
 
-def test_source_table_merges_indications_and_keeps_semicolons_inside_a_name():
-    entities = load_source_table(TABLE)
+def test_source_table_merges_indications_and_keeps_semicolons_inside_a_name(tmp_path):
+    entities = load_source_table(_source_table(tmp_path / "table.csv"))
     by_id = {entity.entity_id: entity for entity in entities}
 
-    assert len(entities) == 132
+    assert len(entities) == 33
     psma = by_id["[68Ga]Ga-PSMA-11"]
     assert psma.type == "peptide"
     assert psma.known_uniprot == ["Q04609"]
@@ -47,8 +63,8 @@ def test_source_table_merges_indications_and_keeps_semicolons_inside_a_name():
     assert "Bone Diseases" not in pertechnetate.known_diseases
 
 
-def test_sample_is_stable_and_keeps_entities_with_no_target():
-    entities = load_source_table(TABLE)
+def test_sample_is_stable_and_keeps_entities_with_no_target(tmp_path):
+    entities = load_source_table(_source_table(tmp_path / "table.csv"))
     first = select_entities(entities, n=25)
     second = select_entities(entities, n=25)
     assert [entity.entity_id for entity in first] == [entity.entity_id for entity in second]
@@ -64,7 +80,7 @@ def test_eval_set_roundtrip_accepts_the_old_header(tmp_path):
     dest = tmp_path / "eval_set.csv"
     write_eval_set(
         dest,
-        select_entities(load_source_table(TABLE), ids=["[68Ga]Ga-PSMA-11"]),
+        select_entities(load_source_table(_source_table(tmp_path / "table.csv")), ids=["[68Ga]Ga-PSMA-11"]),
     )
     text = dest.read_text(encoding="utf-8").replace("entity_id", "tracer_id", 1)
     legacy = tmp_path / "legacy.csv"
@@ -338,10 +354,11 @@ def test_last_l0_line_wins_and_metrics_file_is_written(tmp_path):
 
 
 def test_cli_writes_the_eval_set_and_refuses_unknown_ids(tmp_path, capsys):
+    table = _source_table(tmp_path / "table.csv")
     dest = tmp_path / "eval_set.csv"
-    main(["--root", str(tmp_path), "eval-set", "--table", str(TABLE), "--ids", "[68Ga]Ga-PSMA-11", "-o", str(dest)])
+    main(["--root", str(tmp_path), "eval-set", "--table", str(table), "--ids", "[68Ga]Ga-PSMA-11", "-o", str(dest)])
     assert "Q04609" in dest.read_text(encoding="utf-8")
     with pytest.raises(ValueError, match="no-such-tracer"):
-        main(["--root", str(tmp_path), "eval-set", "--table", str(TABLE), "--ids", "no-such-tracer", "-o", str(dest)])
+        main(["--root", str(tmp_path), "eval-set", "--table", str(table), "--ids", "no-such-tracer", "-o", str(dest)])
     captured = capsys.readouterr()
     assert "wrote 1 entity" in captured.out

@@ -14,6 +14,7 @@ class Config:
 
     def __init__(self) -> None:
         self._data_dir: Path | None = None
+        self._input_dir: Path | None = None
 
     @property
     def data_dir(self) -> Path:
@@ -27,6 +28,18 @@ class Config:
     @data_dir.setter
     def data_dir(self, path: Path) -> None:
         self._data_dir = Path(path)
+
+    @property
+    def input_dir(self) -> Path:
+        if self._input_dir is not None:
+            return self._input_dir
+        from curagent.files import repo_root
+
+        return repo_root() / "input"
+
+    @input_dir.setter
+    def input_dir(self, path: Path) -> None:
+        self._input_dir = Path(path)
 
     @property
     def http_cache(self) -> Path:
