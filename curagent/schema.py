@@ -1,8 +1,4 @@
-"""Pydantic shapes shared by the agent, the literature tools, and evaluation.
-
-These match the contract in AGENTS.md and schema.md. Change them only together
-with the rest of the team.
-"""
+"""Shared data shapes. Change them only together with the rest of the team."""
 
 from datetime import datetime, timezone
 from typing import Literal, Optional
@@ -12,7 +8,14 @@ from pydantic import BaseModel, Field
 NO_TARGET = "no_protein_target"
 
 Section = Literal[
-    "title", "abstract", "intro", "methods", "results", "discussion", "conclusion", "other"
+    "title",
+    "abstract",
+    "intro",
+    "methods",
+    "results",
+    "discussion",
+    "conclusion",
+    "other",
 ]
 
 
@@ -21,10 +24,10 @@ class Entity(BaseModel):
 
     entity_id: str
     type: str = ""
-    synonyms: list[str] = []
-    attributes: dict[str, str] = {}
-    known_uniprot: list[str] = []  # answer key: never shown to the agent
-    known_diseases: list[str] = []  # answer key: never shown to the agent
+    synonyms: list[str] = Field(default_factory=list)
+    attributes: dict[str, str] = Field(default_factory=dict)
+    known_uniprot: list[str] = Field(default_factory=list)  # answer key: never shown to the agent
+    known_diseases: list[str] = Field(default_factory=list)  # answer key: never shown to the agent
 
 
 class PaperHit(BaseModel):
@@ -48,8 +51,8 @@ class Paper(BaseModel):
     title: str
     year: Optional[int] = None
     source: str
-    abbreviations: dict[str, str] = {}
-    sentences: list[Sentence]
+    abbreviations: dict[str, str] = Field(default_factory=dict)
+    sentences: list[Sentence] = Field(default_factory=list)
 
 
 class ProteinCandidate(BaseModel):

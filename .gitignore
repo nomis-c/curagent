@@ -3,9 +3,15 @@
 data/
 pdocs/
 __pycache__/
+*.py[cod]
+*$py.class
 .pytest_cache/
-*.egg-info/
 .venv/
+*.egg-info/
 dist/
-AGENTS.md
+build/
+*.Zone.Identifier
+.idea/
+
+md_files/
 schema.md

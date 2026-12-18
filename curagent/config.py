@@ -1,0 +1,41 @@
+"""Paths and limits, read at call time."""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Config:
+    SEARCH_LIMIT = 20
+    HTTP_TIMEOUT = 30.0
+    HTTP_RETRIES = 3
+    HTTP_BACKOFF_S = 0.5
+    HTTP_TRANSPORT: object | None = None
+
+    def __init__(self) -> None:
+        self._data_dir: Path | None = None
+
+    @property
+    def data_dir(self) -> Path:
+        if self._data_dir is not None:
+            return self._data_dir
+        return ROOT / "data"
+
+    @data_dir.setter
+    def data_dir(self, path: Path) -> None:
+        self._data_dir = Path(path)
+
+    @property
+    def http_cache(self) -> Path:
+        return self.data_dir / "cache" / "http"
+
+    @property
+    def papers_dir(self) -> Path:
+        return self.data_dir / "papers"
+
+    @property
+    def queries_dir(self) -> Path:
+        return self.data_dir / "queries"
+
+
+config = Config()
