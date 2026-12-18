@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 from dataclasses import dataclass, field
-from typing import Any, Callable, Protocol
+from typing import Callable, Protocol
 
 
 class GitHubError(RuntimeError):
@@ -204,13 +204,7 @@ class GhCli:
         ]
         if draft:
             args.append("--draft")
-        try:
-            url = _run_gh(args).strip()
-        except GitHubError as exc:
-            message = str(exc).lower()
-            if draft and ("draft" in message or "not supported" in message):
-                raise
-            raise
+        url = _run_gh(args).strip()
         number = int(url.rstrip("/").split("/")[-1])
         return PullRequest(
             number=number,

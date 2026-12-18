@@ -19,7 +19,7 @@ DEFAULTS: dict[str, Any] = {
     "sync_interval": 60,
     "board_ttl": 10,
     "max_files": 50,
-    "ignore": [".idea/**", "pdocs/**", "data/**", ".env", "uv.lock", "*.lock", ".grok/**"],
+    "ignore": [".idea/**", "pdocs/**", "data/**", ".env", "uv.lock", "*.lock", ".grok/**", "__pycache__/**", "*.pyc"],
     "contract": ["curagent/schema.py", "AGENTS.md"],
 }
 

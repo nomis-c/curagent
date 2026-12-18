@@ -66,14 +66,6 @@ def origin_url(cwd: Path | str | None = None) -> str:
     return proc.stdout.strip()
 
 
-def github_origin(cwd: Path | str | None = None) -> tuple[str, str]:
-    url = origin_url(cwd)
-    match = re.search(r"github\.com[:/](?P<owner>[^/]+)/(?P<name>[^/.]+)(?:\.git)?$", url)
-    if not match:
-        raise GitError("not inside a git repo with a GitHub origin")
-    return match.group("owner"), match.group("name")
-
-
 def rev_parse(ref: str, cwd: Path | str | None = None) -> str:
     return run_git(["rev-parse", ref], cwd=cwd).stdout.strip()
 

@@ -7,7 +7,6 @@ from agentsync.cli import main
 from agentsync.config import load_config
 from agentsync.gh import PullRequest
 from agentsync.hooks import run_hook
-from agentsync.state import load_state, save_board_cache, save_state
 from agentsync.status import FileEntry, Status, render_block
 
 

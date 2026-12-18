@@ -8,7 +8,7 @@ stale_minutes = 20           # hackathon pace
 sync_interval = 60           # seconds between PR description updates
 board_ttl = 10               # seconds before hooks trigger a background board refresh
 max_files = 50
-ignore = [".idea/**", "pdocs/**", "data/**", ".env", "uv.lock", "*.lock", ".grok/**"]
+ignore = [".idea/**", "pdocs/**", "data/**", ".env", "uv.lock", "*.lock", ".grok/**", "__pycache__/**", "*.pyc"]
 contract = ["curagent/schema.py", "AGENTS.md"]
 
 [people]                     # role -> GitHub login; fill in at the next checkpoint

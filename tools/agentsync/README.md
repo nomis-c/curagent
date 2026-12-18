@@ -6,15 +6,7 @@ It never commits or pushes the agent's work. The only commit it makes is an empt
 
 ## Setup for the team
 
-Build it next to your own work, in a separate worktree:
-
-```
-git fetch origin
-git worktree add ../curagent-agentsync -b tooling/agentsync origin/main
-cd ../curagent-agentsync && grok
-```
-
-After the tooling PR is merged, each person does this once:
+The tooling lives in `tools/agentsync`. After it is on `main`, each person does this once:
 
 1. Run `gh auth login` (a token with `repo` scope), then check with `gh auth status`.
 2. Run `uv tool install --editable ./tools/agentsync` (or `pipx install -e ./tools/agentsync`), then check `which agentsync` and `agentsync --help`. The hooks need `agentsync` on the PATH.

@@ -31,7 +31,7 @@ from agentsync.gitops import (
 from agentsync.identity import mark_label_ok, resolve_identity
 from agentsync.overlap import Finding, findings_for_path, format_findings, worst_level
 from agentsync.state import load_state, save_state
-from agentsync.status import FileEntry, Status, parse_block, render_block, splice_body, utc_now
+from agentsync.status import FileEntry, Status, render_block, splice_body, utc_now
 
 
 class CliError(RuntimeError):
@@ -71,7 +71,7 @@ def unique_branch(prefix: str, login: str, slug: str, root: Path) -> str:
     n = 2
     while branch_exists(name, cwd=root) or branch_exists(name, cwd=root, remote=True):
         suffix = f"-{n}"
-        name = (base[: 40 + len(prefix) + len(login) + 1 - len(suffix)] + suffix) if len(base) + len(suffix) > 80 else base + suffix
+        name = base[: max(1, 80 - len(suffix))] + suffix
         n += 1
     return name
 
@@ -347,9 +347,7 @@ def cmd_release(args: argparse.Namespace) -> int:
     )
     if args.done:
         client.mark_ready(int(state["pr"]))
-        state["live"] = False
-    else:
-        state["live"] = True
+    state["live"] = False
     state["last_sync"] = time.time()
     save_state(state, root)
     if not args.quiet:

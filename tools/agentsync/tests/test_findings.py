@@ -1,6 +1,7 @@
 from agentsync.cli import main
 from agentsync.findings import MARKER
 from agentsync.gh import PullRequest
+from agentsync.gitops import current_branch
 from agentsync.status import FileEntry, Status, render_block
 
 
@@ -29,9 +30,7 @@ def test_warning_posts_one_findings_comment(repo, fake_gh, monkeypatch, capsys):
     fake_gh.seed_pr(other)
     code = main(["check", "curagent/schema.py"])
     assert code == 20
-    own = fake_gh.pr_for_branch(
-        __import__("agentsync.gitops", fromlist=["current_branch"]).current_branch(repo)
-    )
+    own = fake_gh.pr_for_branch(current_branch(repo))
     comments = fake_gh.comments[own.number]
     assert len(comments) == 1
     assert MARKER in comments[0].body

@@ -1,9 +1,9 @@
-import json
 import subprocess
 from pathlib import Path
 
 from agentsync.cli import main
 from agentsync.gitops import current_branch, staged_files
+from agentsync.state import load_state
 from agentsync.status import parse_block
 
 
@@ -71,6 +71,22 @@ def test_merged_pr_asks_to_restart(repo: Path, fake_gh, monkeypatch, capsys):
     assert code == 1
     err = capsys.readouterr().err
     assert f"PR #{pr.number} of this branch is already merged/closed" in err
+
+
+def test_release_pause_stays_paused(repo: Path, fake_gh, monkeypatch):
+    assert run_cli(repo, monkeypatch, "claim", "pause me") == 0
+    assert run_cli(repo, monkeypatch, "release", "--pause") == 0
+    state = load_state(repo, branch=current_branch(repo))
+    assert state["live"] is False
+    pr = fake_gh.pr_for_branch(current_branch(repo))
+    assert pr is not None
+    status = parse_block(pr.body)
+    assert status is not None
+    assert status.state == "paused"
+    assert run_cli(repo, monkeypatch, "sync") == 0
+    status = parse_block(fake_gh.pr_for_branch(current_branch(repo)).body)
+    assert status is not None
+    assert status.state == "paused"
 
 
 def test_help_works():

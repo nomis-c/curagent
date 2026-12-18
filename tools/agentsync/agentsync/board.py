@@ -11,7 +11,7 @@ from typing import Any
 from agentsync.config import Config
 from agentsync.gh import GitHubClient, PullRequest
 from agentsync.state import load_board_cache, save_board_cache
-from agentsync.status import Status, parse_block, parse_heartbeat
+from agentsync.status import FileEntry, Status, parse_block, parse_heartbeat
 
 
 ALLOWED_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
@@ -87,8 +87,6 @@ def _entry_to_cache(entry: BoardEntry) -> dict[str, Any]:
 def _entry_from_cache(raw: dict[str, Any]) -> BoardEntry | None:
     data = raw.get("status") or {}
     files = []
-    from agentsync.status import FileEntry
-
     for item in data.get("files") or []:
         files.append(
             FileEntry(
@@ -98,20 +96,17 @@ def _entry_from_cache(raw: dict[str, Any]) -> BoardEntry | None:
                 count=item.get("count"),
             )
         )
-    try:
-        status = Status(
-            login=str(data.get("login") or raw.get("author") or ""),
-            goal=str(data.get("goal") or ""),
-            state=str(data.get("state") or "active"),
-            heartbeat=str(data.get("heartbeat") or ""),
-            role=data.get("role"),
-            tool=str(data.get("tool") or "grok-build"),
-            base=str(data.get("base") or "main"),
-            session=str(data.get("session") or ""),
-            files=files,
-        )
-    except Exception:
-        return None
+    status = Status(
+        login=str(data.get("login") or raw.get("author") or ""),
+        goal=str(data.get("goal") or ""),
+        state=str(data.get("state") or "active"),
+        heartbeat=str(data.get("heartbeat") or ""),
+        role=data.get("role"),
+        tool=str(data.get("tool") or "grok-build"),
+        base=str(data.get("base") or "main"),
+        session=str(data.get("session") or ""),
+        files=files,
+    )
     return BoardEntry(
         number=int(raw["number"]),
         title=str(raw.get("title") or ""),

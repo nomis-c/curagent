@@ -79,7 +79,6 @@ def publish_findings(
     commented_keys: list[str],
 ) -> tuple[list[str], str]:
     warnings = [f for f in findings if f.level == "WARNING"]
-    new_keys = [f.key for f in warnings if f.key not in commented_keys]
     body = render_findings_comment(warnings, own_login=own_login, own_pr=own_pr)
     if warnings:
         action = upsert_marked_comment(client, own_pr, MARKER, body, create=True)

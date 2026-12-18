@@ -110,19 +110,20 @@ class Status:
         return "active"
 
     def to_data(self, max_files: int = 50) -> dict[str, Any]:
-        files = []
-        kept = []
+        kept: list[FileEntry] = []
         for entry in self.files:
-            path = clean_path(entry.path)
-            if not path and entry.status != "more":
+            if entry.status == "more":
+                kept.append(entry)
                 continue
-            kept.append(entry if path or entry.status == "more" else entry)
+            path = clean_path(entry.path)
+            if not path:
+                continue
+            kept.append(FileEntry(path=path, status=entry.status, ranges=entry.ranges, count=entry.count))
         extra = 0
         if len(kept) > max_files:
             extra = len(kept) - max_files
             kept = kept[:max_files]
-        for entry in kept:
-            files.append(entry.to_dict())
+        files = [entry.to_dict() for entry in kept]
         if extra:
             files.append({"path": "...", "status": "more", "count": extra, "ranges": []})
         return {
@@ -166,7 +167,15 @@ def render_block(status: Status, max_files: int = 50, stale_minutes: int = 20) -
         who += f" ({status.role})"
     who += f" · {status.tool}"
     icon = STATE_ICONS.get(shown_state, shown_state)
-    files = [FileEntry(**{k: v for k, v in item.items() if k in {"path", "status", "ranges", "count"}}) for item in data["files"]]
+    files = [
+        FileEntry(
+            path=str(item.get("path", "")),
+            status=str(item.get("status", "touched")),
+            ranges=item.get("ranges") or [],
+            count=item.get("count"),
+        )
+        for item in data["files"]
+    ]
     payload = escape_json_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     lines = [
         BEGIN,
@@ -208,20 +217,17 @@ def parse_block(body: str) -> Status | None:
                 count=item.get("count"),
             )
         )
-    try:
-        return Status(
-            login=str(data.get("login") or ""),
-            goal=clean_goal(str(data.get("goal") or "")),
-            state=str(data.get("state") or "active"),
-            heartbeat=str(data.get("heartbeat") or ""),
-            role=data.get("role"),
-            tool=str(data.get("tool") or "grok-build"),
-            base=str(data.get("base") or "main"),
-            session=str(data.get("session") or ""),
-            files=files,
-        )
-    except Exception:
-        return None
+    return Status(
+        login=str(data.get("login") or ""),
+        goal=clean_goal(str(data.get("goal") or "")),
+        state=str(data.get("state") or "active"),
+        heartbeat=str(data.get("heartbeat") or ""),
+        role=data.get("role"),
+        tool=str(data.get("tool") or "grok-build"),
+        base=str(data.get("base") or "main"),
+        session=str(data.get("session") or ""),
+        files=files,
+    )
 
 
 def splice_body(existing: str, block: str) -> str:

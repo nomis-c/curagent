@@ -10,9 +10,9 @@ from pathlib import Path
 from agentsync.board import load_cached_board
 from agentsync.config import load_config
 from agentsync.gitops import GitError, current_branch, path_ignored, repo_root, touched_files
-from agentsync.grok import PATH_KEYS, is_edit_tool, is_shell_tool
+from agentsync.grok import PATH_KEYS
 from agentsync.overlap import findings_for_path
-from agentsync.state import load_state, local_dir, save_state
+from agentsync.state import load_me, load_state, local_dir, save_state
 
 
 def _read_stdin() -> dict | None:
@@ -24,10 +24,6 @@ def _read_stdin() -> dict | None:
         return data if isinstance(data, dict) else None
     except Exception:
         return None
-
-
-def _tool_name(event: dict) -> str:
-    return str(event.get("toolName") or event.get("tool_name") or "")
 
 
 def _tool_input(event: dict) -> dict:
@@ -160,20 +156,15 @@ def run_gate(event: dict | None) -> int:
             )
 
         board, _ = load_cached_board(root)
-        role = None
-        try:
-            from agentsync.state import load_me
-
-            me = load_me(root)
-            role = cfg.role_for_login(me.get("login"))
-        except Exception:
-            role = None
+        role = cfg.role_for_login(load_me(root).get("login"))
 
         acks = set(state.get("acks") or [])
         pending = []
         deny_bits = []
         deny_path = None
         for path in paths:
+            if cfg.gate_level == "off":
+                continue
             findings = findings_for_path(
                 path,
                 cfg,
@@ -189,8 +180,6 @@ def run_gate(event: dict | None) -> int:
                     blocking.append(finding)
                 elif cfg.gate_level == "file" and finding.level == "HINT":
                     blocking.append(finding)
-            if cfg.gate_level == "off":
-                blocking = []
             if blocking:
                 deny_path = deny_path or path
                 for finding in blocking:
