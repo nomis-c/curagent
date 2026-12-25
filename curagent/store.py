@@ -1,6 +1,5 @@
-"""findings.jsonl, run traces, and the L0 baseline, plus the accepted-cell export."""
+"""findings.jsonl, run traces, and the L0 baseline."""
 
-import csv
 import json
 from dataclasses import dataclass
 from datetime import datetime
@@ -10,20 +9,6 @@ from curagent.files import atomic_write, file_lock
 from curagent.schema import FindingRecord, L0Result
 
 MAX_REVIEW_GAP = 600.0
-
-EXPORT_COLUMNS = [
-    "Entity_ID",
-    "Kind",
-    "Relation",
-    "Target protein_ID",
-    "Target gene_ID",
-    "Target_species",
-    "Disease_ID",
-    "Disease name",
-    "Evidence",
-    "Quote",
-    "Source (URL)",
-]
 
 
 def load_findings(path: Path) -> list[FindingRecord]:
@@ -58,6 +43,10 @@ class Run:
     prompt_tokens: int
     completion_tokens: int
     record_findings: tuple[RecordFindingCall, ...]
+    status: str = ""  # empty in traces written before the field existed
+    seconds: float | None = None
+    cached: bool = False  # at least one model reply came from the cache, so `seconds` is no run time
+    note: str = ""
 
 
 def _tool_payload(result: str) -> dict:
@@ -96,6 +85,10 @@ def _parse_run(data: dict) -> Run:
         prompt_tokens=int(tokens.get("prompt_tokens") or 0),
         completion_tokens=int(tokens.get("completion_tokens") or 0),
         record_findings=_record_findings(data.get("steps") or []),
+        status=str(data.get("status") or ""),
+        seconds=data.get("seconds"),
+        cached=bool(data.get("llm_cached")),
+        note=str(data.get("note") or ""),
     )
 
 
@@ -106,6 +99,19 @@ def load_runs(runs_dir: Path) -> list[Run]:
     for path in sorted(runs_dir.glob("*.json")):
         runs.append(_parse_run(json.loads(path.read_text(encoding="utf-8"))))
     return runs
+
+
+def newest_runs(runs: list[Run]) -> list[Run]:
+    """The newest completed run per entity and mode. Only these count in tables and evaluation.
+
+    A failed or interrupted run is left out: its findings are incomplete. Run IDs start with the time.
+    """
+
+    newest: dict[tuple[str, str], Run] = {}
+    for run in sorted(runs, key=lambda run: run.run_id):
+        if run.status not in ("failed", "running"):
+            newest[(run.entity_id, run.mode)] = run
+    return list(newest.values())
 
 
 def load_l0(path: Path) -> dict[str, L0Result]:
@@ -175,42 +181,6 @@ def update_review(
     return update_finding(path, record_id, review=review, reviewed_at=reviewed_at, review_seconds=review_seconds)
 
 
-def _paper_url(pmcid: str) -> str:
+def paper_url(pmcid: str) -> str:
     # /article/{source}/{id}; source is PMC and the id already starts with PMC.
     return f"https://europepmc.org/article/PMC/{pmcid}"
-
-
-def export_row(record: FindingRecord) -> dict[str, str]:
-    finding = record.finding
-    sentence_ids = [sentence.id for sentence in record.evidence] or list(finding.sentence_ids)
-    quote = " ".join(sentence.text for sentence in record.evidence)
-    disease_name = record.disease_label or (finding.disease_name or "")
-    return {
-        "Entity_ID": record.entity_id,
-        "Kind": finding.kind,
-        "Relation": finding.relation or "",
-        "Target protein_ID": finding.uniprot or "",
-        "Target gene_ID": record.gene_id,
-        "Target_species": finding.species or "",
-        "Disease_ID": finding.mondo or "",
-        "Disease name": disease_name,
-        "Evidence": ";".join(sentence_ids),
-        "Quote": quote,
-        "Source (URL)": _paper_url(record.pmcid),
-    }
-
-
-def export_accepted(findings_path: Path, dest: Path) -> list[dict[str, str]]:
-    """Accepted records that fill a cell. Other roles stay in findings.jsonl only."""
-
-    rows = [
-        export_row(record)
-        for record in load_findings(findings_path)
-        if record.review == "accepted" and record.fills_cell
-    ]
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    with dest.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=EXPORT_COLUMNS)
-        writer.writeheader()
-        writer.writerows(rows)
-    return rows

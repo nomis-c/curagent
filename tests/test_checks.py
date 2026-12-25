@@ -7,7 +7,7 @@ import pytest
 from curagent.checks import Context, check_finding, judge_prompt, judge_system
 from curagent.names import NameMatcher
 from curagent.schema import DiseaseCandidate, Entity, Finding, FindingRecord, Paper, ProteinCandidate, Sentence
-from curagent.usecases import USECASES, drugs, tracers
+from curagent.usecases import drugs, tracers
 
 UC = tracers.USECASE
 

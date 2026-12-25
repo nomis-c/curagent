@@ -1,150 +1,129 @@
-"""Fill the empty answer cells of an input table from stored papers.
+"""Run one mode over many tracers, several at a time.
 
-The model sees the entity id, its names, and the paper text. It does not see
-Target protein_ID, Disease name, or the other answer columns.
+A tracer with a completed run in this mode is skipped, so an interrupted batch continues where it
+stopped. A failed run does not count as completed and is tried again.
 """
 
 from __future__ import annotations
 
-import csv
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
 from pathlib import Path
 
-from curagent.config import config
-from curagent.entities import load_entities, search_names
-from curagent.literature import query_slug
-from curagent.schema import QueryPaper
-from curagent.verify import VerificationRecord, verify_paper
+from curagent.agent import run_agent
+from curagent.llm import model_for
+from curagent.pipeline import run_pipeline
+from curagent.run import judge_records
+from curagent.schema import Entity
+from curagent.store import load_findings, load_runs, newest_runs
+from curagent.usecase import UseCase
 
-ANSWER_COLUMNS = (
-    "Target protein_ID",
-    "Target gene_ID",
-    "Disease_ID",
-    "Disease name",
-    "known_uniprot",
-    "known_diseases",
-)
-_ID_COLUMNS = ("Tracer_ID", "Drug_ID", "entity_id", "tracer_id")
+MODES = ("agent", "pipeline")
+WORKERS = 4
 
 
-def fill_table(table: Path, dest: Path, limit: int = 3, n: int | None = None) -> dict[str, int]:
-    """Write `dest` with the same columns as `table`. Answer cells come from supported claims."""
-
-    with table.open(newline="", encoding="utf-8") as handle:
-        reader = csv.DictReader(handle)
-        fieldnames = list(reader.fieldnames or [])
-        rows = list(reader)
-    if not fieldnames:
-        raise ValueError(f"{table} has no header")
-    id_column = next((name for name in _ID_COLUMNS if name in fieldnames), "")
-    if not id_column:
-        raise ValueError(f"{table} has no Tracer_ID, Drug_ID, or entity_id column")
-
-    entities = load_entities(table)
-    if n is not None:
-        if n < 1:
-            raise ValueError("--n must be at least 1")
-        entities = dict(list(entities.items())[:n])
-        keep = set(entities)
-        rows = [row for row in rows if (row.get(id_column) or "").strip() in keep]
-    print(f"filling {len(entities)} entities, up to {limit} papers each", flush=True)
-    filled = {}
-    total = len(entities)
-    for index, (entity_id, entity) in enumerate(entities.items(), start=1):
-        filled[entity_id] = _fill_entity(entity_id, entity, limit, index, total)
-    for row in rows:
-        entity_id = (row.get(id_column) or "").strip()
-        values = filled.get(entity_id)
-        if values is None:
-            continue
-        for column in ANSWER_COLUMNS:
-            if column in row:
-                row[column] = ""
-        if "Target protein_ID" in row:
-            row["Target protein_ID"] = values["target"]
-        elif "known_uniprot" in row:
-            row["known_uniprot"] = values["target"]
-        if "Disease name" in row:
-            row["Disease name"] = values["disease"]
-        elif "known_diseases" in row:
-            row["known_diseases"] = values["disease"]
-        if "Mechanism" in row and not (row.get("Mechanism") or "").strip():
-            row["Mechanism"] = values["mechanism"]
-        if "Source (URL)" in row and values["source"]:
-            row["Source (URL)"] = values["source"]
-
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    with dest.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(rows)
-    return {
-        "entities": len(entities),
-        "with_target": sum(1 for item in filled.values() if item["target"]),
-        "with_disease": sum(1 for item in filled.values() if item["disease"]),
-        "rows": len(rows),
-    }
+@dataclass
+class Report:
+    done: list[str] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)
+    failed: dict[str, str] = field(default_factory=dict)
 
 
-def _fill_entity(entity_id: str, entity, limit: int, index: int, total: int) -> dict[str, str]:
-    names = search_names(entity)
-    papers = _papers(entity_id, limit)
-    print(f"[{index}/{total}] {entity_id}  {len(papers)} papers", flush=True)
-    targets: list[str] = []
-    diseases: list[str] = []
-    relations: list[str] = []
-    sources: list[str] = []
-    for paper_index, paper in enumerate(papers, start=1):
-        print(f"  paper {paper_index}/{len(papers)} {paper.pmcid}", flush=True)
-        records = verify_paper(entity_id, names, paper)
-        if not records:
-            print("    no claims", flush=True)
-        for record in records:
-            kept = _kept(record)
-            print(
-                f"    {'keep' if kept else 'skip'}  {record.kind}  {record.name}  {record.judgement.verdict}",
-                flush=True,
-            )
-            if not kept:
-                continue
-            if record.kind == "target":
-                _add(targets, record.name)
-                if record.relation:
-                    _add(relations, record.relation)
-                _add(sources, _paper_url(record))
-            elif record.kind == "disease":
-                _add(diseases, record.name)
-                _add(sources, _paper_url(record))
-    return {
-        "target": ";".join(targets),
-        "disease": ";".join(diseases),
-        "mechanism": ";".join(relations),
-        "source": ";".join(sources),
-    }
+def select(
+    entities: dict[str, Entity],
+    ids: list[str] | None = None,
+    everything: bool = False,
+    n: int | None = None,
+) -> list[Entity]:
+    """The tracers to run. Without `ids` or `everything`: those without a target or without a disease."""
+
+    if n is not None and n < 1:
+        raise ValueError("-n must be at least 1")
+    if ids:
+        unknown = [entity_id for entity_id in ids if entity_id not in entities]
+        if unknown:
+            raise ValueError("unknown entity ids: " + ", ".join(unknown))
+        chosen = [entities[entity_id] for entity_id in ids]
+    else:
+        chosen = [e for e in entities.values() if everything or not e.known_uniprot or not e.known_diseases]
+    return chosen[:n]
 
 
-def _papers(entity_id: str, limit: int) -> list[QueryPaper]:
-    folder = config.queries_dir / query_slug(entity_id)
-    if not folder.is_dir():
-        return []
-    papers = []
-    for path in sorted(folder.glob("*.json"))[: max(1, limit)]:
-        papers.append(QueryPaper.model_validate_json(path.read_text(encoding="utf-8")))
-    return papers
+def fill(
+    mode: str,
+    entities: list[Entity],
+    uc: UseCase,
+    root: Path,
+    workers: int = WORKERS,
+    redo: bool = False,
+    use_cache: bool = True,
+    n_papers: int | None = None,
+    max_steps: int | None = None,
+    log: Callable[[str], None] = print,
+) -> Report:
+    if mode not in MODES:
+        raise ValueError(f"mode must be one of {', '.join(MODES)}, got {mode!r}")
+    model_for("agent")  # a missing setting stops here, not once per tracer
+    model_for("judge")
+    runner = run_agent if mode == "agent" else run_pipeline
+    option = {"max_steps": max_steps} if mode == "agent" else {"n_papers": n_papers}
+    options = {name: value for name, value in option.items() if value is not None}
+    completed = {run.entity_id for run in newest_runs(load_runs(root / "runs")) if run.mode == mode}
+    report = Report()
+    todo = []
+    for entity in entities:
+        if entity.entity_id in completed and not redo:
+            report.skipped.append(entity.entity_id)
+        else:
+            todo.append(entity)
+
+    def one(entity: Entity) -> None:
+        runner(entity, uc, root, use_cache=use_cache, log=lambda text: log(f"{entity.entity_id}  {text}"), **options)
+
+    batch(todo, one, report, workers, log)
+    return report
 
 
-def _paper_url(record: VerificationRecord) -> str:
-    return f"https://europepmc.org/article/PMC/{record.pmcid}"
+def batch(
+    entities: list[Entity],
+    one: Callable[[Entity], object],
+    report: Report,
+    workers: int = WORKERS,
+    log: Callable[[str], None] = print,
+) -> None:
+    """Call `one` for each entity, several at a time. A failure is reported and does not stop the rest."""
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        futures = {pool.submit(one, entity): entity.entity_id for entity in entities}
+        try:
+            for number, future in enumerate(as_completed(futures), start=1):
+                entity_id = futures[future]
+                try:
+                    future.result()
+                except Exception as exc:
+                    report.failed[entity_id] = f"{type(exc).__name__}: {exc}"
+                    log(f"{entity_id}  FAILED ({number}/{len(entities)})  {report.failed[entity_id]}")
+                else:
+                    report.done.append(entity_id)
+                    log(f"{entity_id}  done ({number}/{len(entities)})")
+        except KeyboardInterrupt:
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
 
 
-def _kept(record: VerificationRecord) -> bool:
-    if record.judgement.verdict != "supported" or not record.judgement.role_ok:
-        return False
-    if record.kind == "target":
-        return record.judgement.relation_ok
-    return record.kind == "disease"
+def judge_open(
+    uc: UseCase,
+    root: Path,
+    workers: int = WORKERS,
+    log: Callable[[str], None] = lambda message: None,
+) -> tuple[int, int]:
+    """Judge the findings of the counting runs that have no verdict yet. Returns (judged, open before)."""
 
-
-def _add(values: list[str], item: str) -> None:
-    text = item.strip()
-    if text and text not in values:
-        values.append(text)
+    model_for("judge")
+    path = root / "findings.jsonl"
+    counting = {run.run_id for run in newest_runs(load_runs(root / "runs"))}
+    waiting = [r for r in load_findings(path) if r.judgement is None and r.run_id in counting]
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        judged = sum(pool.map(lambda record: judge_records([record], uc, path, log), waiting))
+    return judged, len(waiting)

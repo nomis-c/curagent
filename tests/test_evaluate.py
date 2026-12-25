@@ -4,8 +4,6 @@ import csv
 import json
 from pathlib import Path
 
-import pytest
-
 from curagent.cli import main
 from curagent.evaluate import (
     load_eval_set,
@@ -358,7 +356,7 @@ def test_cli_writes_the_eval_set_and_refuses_unknown_ids(tmp_path, capsys):
     dest = tmp_path / "eval_set.csv"
     main(["--root", str(tmp_path), "eval-set", "--table", str(table), "--ids", "[68Ga]Ga-PSMA-11", "-o", str(dest)])
     assert "Q04609" in dest.read_text(encoding="utf-8")
-    with pytest.raises(ValueError, match="no-such-tracer"):
-        main(["--root", str(tmp_path), "eval-set", "--table", str(table), "--ids", "no-such-tracer", "-o", str(dest)])
+    assert main(["--root", str(tmp_path), "eval-set", "--table", str(table), "--ids", "no-such-tracer", "-o", str(dest)]) == 1
     captured = capsys.readouterr()
+    assert "no-such-tracer" in captured.err
     assert "wrote 1 entity" in captured.out
