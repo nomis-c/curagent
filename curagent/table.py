@@ -253,6 +253,7 @@ class _Builder:
 
     def diseases(self, entity_id: str, records: list[FindingRecord]) -> None:
         rows = self.blocks[entity_id]
+        copied = list(self.used[id(rows[0])])  # findings behind the target columns, which a new row takes over
         present: set[str] = set()
         for row in rows:
             name = row.get(DISEASE) or ""
@@ -281,7 +282,7 @@ class _Builder:
             row = next((row for row in rows if not (row.get(DISEASE) or "").strip()), None)
             if row is None:
                 row = dict(rows[0])
-                self.used[id(row)] += self.used[id(rows[0])]
+                self.used[id(row)] += copied
                 for column in (DISEASE, DISEASE_ID, YEAR, LEVEL, SOURCE):
                     if column in row:
                         row[column] = ""

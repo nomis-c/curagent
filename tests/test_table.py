@@ -195,6 +195,13 @@ def test_the_status_column_follows_the_review(tmp_path):
     assert [row["Curation status"] for row in result.rows] == ["reviewed", "unreviewed", "lookup", ""]
 
 
+def test_a_new_row_waits_for_its_own_disease_and_the_target_only(tmp_path):
+    table = _table(tmp_path, _row())
+    result = _build(table, _target("P1", review="accepted"), _disease("MONDO:7", "glioma"),
+                    _disease("MONDO:8", "prostate cancer", review="accepted"), status=True)
+    assert [row["Curation status"] for row in result.rows] == ["unreviewed", "reviewed"]
+
+
 # --- the three tables -------------------------------------------------------------------------------------------
 
 
