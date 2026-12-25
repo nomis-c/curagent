@@ -150,6 +150,19 @@ def review_gap_seconds(previous: datetime | None, now: datetime) -> float:
     return float(min(MAX_REVIEW_GAP, max(0.0, elapsed)))
 
 
+def update_finding(path: Path, record_id: str, **changes) -> FindingRecord:
+    """Change fields of one record. Load, change and save happen under one lock."""
+
+    with file_lock(path):
+        records = load_findings(path)
+        for index, record in enumerate(records):
+            if record.id == record_id:
+                records[index] = record.model_copy(update=changes)
+                atomic_write(path, _dump(records))
+                return records[index]
+    raise KeyError(record_id)
+
+
 def update_review(
     path: Path,
     record_id: str,
@@ -159,20 +172,7 @@ def update_review(
 ) -> FindingRecord:
     if review not in ("accepted", "rejected"):
         raise ValueError(f"review must be accepted or rejected, got {review!r}")
-    with file_lock(path):
-        records = load_findings(path)
-        found = None
-        for record in records:
-            if record.id == record_id:
-                record.review = review
-                record.reviewed_at = reviewed_at
-                record.review_seconds = review_seconds
-                found = record
-                break
-        if found is None:
-            raise KeyError(record_id)
-        atomic_write(path, _dump(records))
-        return found
+    return update_finding(path, record_id, review=review, reviewed_at=reviewed_at, review_seconds=review_seconds)
 
 
 def _paper_url(pmcid: str) -> str:
