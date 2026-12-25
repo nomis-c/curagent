@@ -1,6 +1,6 @@
 # Evaluation: how this part works
 
-This page is a picture of the evaluation slice (person C): the answer key, the score report, the review screen, and the export. It describes what `curagent eval-set`, `curagent eval`, and `curagent export` do in this repo. The shared field names stay in `schema.md` and `AGENTS.md`. The behaviour below is what `curagent/evaluate.py`, `curagent/store.py`, `curagent/cli.py`, and `app.py` do today.
+This page is a picture of the evaluation slice (person C): the answer key, the score report, the review screen, and the export. It describes what `curagent eval-set`, `curagent eval`, and `curagent export` do in this repo. The shared field names stay in `schema.md`. The behaviour below is what `curagent/evaluate.py`, `curagent/store.py`, `curagent/cli.py`, and `app.py` do today.
 
 ## Where this part sits
 
