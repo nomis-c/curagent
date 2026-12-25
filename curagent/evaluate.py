@@ -178,7 +178,7 @@ def load_eval_set(path: Path) -> list[GoldEntity]:
     """Read eval_set.csv. The old header ``tracer_id`` still reads."""
 
     if not path.exists():
-        raise FileNotFoundError(path)
+        raise FileNotFoundError(f"No eval set at {path}. `curagent eval-set` writes one.")
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         fieldnames = set(reader.fieldnames or [])

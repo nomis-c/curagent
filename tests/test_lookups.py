@@ -1,7 +1,5 @@
 """UniProt and MONDO answers are turned into candidates the model has to choose from."""
 
-import json
-
 import httpx
 import pytest
 

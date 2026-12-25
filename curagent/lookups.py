@@ -140,17 +140,19 @@ def lookup_mondo(name: str, limit: int = 5) -> list[DiseaseCandidate]:
     return out[:limit]
 
 
-def _spelling(name: str) -> str:
-    return _norm(name.replace("’", "'")).replace("tumour", "tumor").replace("leukaemia", "leukemia")
+def name_key(name: str) -> str:
+    """A disease name without spelling differences: case, hyphens, plural s, tumour/tumor, anaemia/anemia."""
+    text = _norm(name.replace("’", "'")).replace("tumour", "tumor").replace("ae", "e").replace("oe", "e")
+    return re.sub(r"(?<=[^s])s\b", "", text)
 
 
 def exact_mondo(name: str) -> DiseaseCandidate | None:
     """The one term with this label, or the one term with this synonym. Similar names do not count."""
-    key = _spelling(name)
+    key = name_key(name)
     found = _mondo_search(name)
     for matches in (
-        [c for c in found if _spelling(c.label) == key],
-        [c for c in found if key in {_spelling(s) for s in c.synonyms}],
+        [c for c in found if name_key(c.label) == key],
+        [c for c in found if key in {name_key(s) for s in c.synonyms}],
     ):
         if matches:
             return matches[0] if len({c.mondo for c in matches}) == 1 else None
