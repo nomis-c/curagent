@@ -1,0 +1,15 @@
+Drug_ID,Synonyms,Type,Target protein_ID,Disease name
+Gefitinib,Iressa;ZD1839,small molecule,P00533,non-small cell lung carcinoma
+Osimertinib,Tagrisso;AZD9291,small molecule,P00533,non-small cell lung carcinoma
+Trastuzumab,Herceptin,antibody,P04626,breast cancer
+Atorvastatin,Lipitor,small molecule,P04035,hypercholesterolemia
+Sildenafil,Viagra;UK-92480,small molecule,O76074,erectile dysfunction
+Celecoxib,Celebrex;SC-58635,small molecule,P35354,osteoarthritis
+Olaparib,Lynparza;AZD2281,small molecule,P09874;Q9UGN5,ovarian cancer
+Venetoclax,Venclexta;ABT-199,small molecule,P10415,chronic lymphocytic leukemia
+Sotorasib,Lumakras;AMG 510,small molecule,P01116,non-small cell lung carcinoma
+Palbociclib,Ibrance;PD-0332991,small molecule,P11802;Q00534,breast cancer
+Rituximab,Rituxan;MabThera,antibody,P11836,non-Hodgkin lymphoma
+Pembrolizumab,Keytruda;MK-3475,antibody,Q15116,melanoma
+Donepezil,Aricept;E2020,small molecule,P22303,Alzheimer disease
+Imatinib,Gleevec;Glivec;STI571,small molecule,P00519;P10721,chronic myeloid leukemia

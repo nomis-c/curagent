@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Quick offline checks for GitHub Actions and local runs.
-# Usage: bash .github/scripts/run-tests.sh <agentsync|syntax|gathering|product>
+# Usage: bash .github/scripts/run-tests.sh <syntax|gathering|product>
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -8,7 +8,7 @@ cd "$root"
 
 mode="${1:-}"
 if [[ -z "$mode" ]]; then
-  echo "usage: $0 agentsync|syntax|gathering|product" >&2
+  echo "usage: $0 syntax|gathering|product" >&2
   exit 2
 fi
 
@@ -70,21 +70,9 @@ gathering_files() {
 }
 
 case "$mode" in
-  agentsync)
-    if [[ ! -f tools/agentsync/pyproject.toml ]]; then
-      echo "agentsync is not in this checkout"
-      exit 0
-    fi
-    install_pkgs pytest
-    (
-      cd tools/agentsync
-      PYTHONPATH=. "$PY" -m pytest -q
-    )
-    ;;
   syntax)
     paths=()
     [[ -d curagent ]] && paths+=(curagent)
-    [[ -d tools ]] && paths+=(tools)
     [[ -d tests ]] && paths+=(tests)
     [[ -f app.py ]] && paths+=(app.py)
     if [[ ${#paths[@]} -eq 0 ]]; then

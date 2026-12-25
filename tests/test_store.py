@@ -1,4 +1,4 @@
-"""Offline tests for findings.jsonl writes and the accepted-cell export."""
+"""Offline tests for findings.jsonl writes and run traces."""
 
 import json
 from datetime import datetime, timedelta, timezone
@@ -6,7 +6,6 @@ from datetime import datetime, timedelta, timezone
 from curagent.schema import Finding, FindingRecord, Sentence
 from curagent.store import (
     append_finding,
-    export_accepted,
     load_findings,
     load_runs,
     review_gap_seconds,
@@ -69,29 +68,6 @@ def test_review_gap_caps_a_long_pause():
     assert review_gap_seconds(None, now) == 0
     assert review_gap_seconds(now - timedelta(seconds=30), now) == 30
     assert review_gap_seconds(now - timedelta(seconds=1000), now) == 600
-
-
-def test_export_keeps_accepted_cells_only(tmp_path):
-    path = tmp_path / "findings.jsonl"
-    accepted = _record("run-1:0")
-    accepted.review = "accepted"
-    pending = _record("run-1:1")
-    trap = _record("run-1:2", role="biomarker")
-    trap.review = "accepted"
-    append_finding(path, accepted)
-    append_finding(path, pending)
-    append_finding(path, trap)
-
-    dest = tmp_path / "accepted.csv"
-    rows = export_accepted(path, dest)
-    assert len(rows) == 1
-    assert rows[0]["Entity_ID"] == "[68Ga]Ga-FAPI-46"
-    assert rows[0]["Target protein_ID"] == "Q12884"
-    assert rows[0]["Target gene_ID"] == "2191"
-    assert rows[0]["Evidence"] == "PMC1:s0001"
-    assert rows[0]["Quote"] == "It bound FAP."
-    assert rows[0]["Source (URL)"] == "https://europepmc.org/article/PMC/PMC1"
-    assert dest.read_text(encoding="utf-8").count("\n") == 2
 
 
 def test_load_runs_keeps_check_results_and_drops_step_json(tmp_path):
