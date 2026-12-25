@@ -128,10 +128,11 @@ class Run:
 
     def find_sentences(self, pmcid: str, terms: list[str] | None = None, with_entity: bool = True,
                        sections: list[str] | None = None) -> dict:
-        paper = self.ctx.papers.get(pmcid.upper())
+        paper = self.ctx.papers.get(str(pmcid).upper())
         if paper is None:
             return {"error": f"{pmcid} not read yet; call read_paper first."}
         include = self.ctx.matcher.with_abbreviations(paper.abbreviations).pattern if with_entity else None
+        terms = [terms] if isinstance(terms, str) else terms
         also = re.compile("|".join(re.escape(t) for t in terms), re.I) if terms else None
         if include is None and also is None:
             return {"error": "Give terms, or set with_entity=true."}
@@ -140,7 +141,7 @@ class Run:
                 "note": f"showing max {MAX_SENTENCES}"}
 
     def read_sentences(self, first_id: str, last_id: str) -> dict:
-        pmcid = first_id.split(":")[0].upper()
+        pmcid = str(first_id).split(":")[0].upper()
         paper = self.ctx.papers.get(pmcid)
         if paper is None:
             return {"error": f"{pmcid} not read yet; call read_paper first."}

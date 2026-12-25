@@ -29,6 +29,7 @@ from curagent.store import load_findings, load_runs, newest_runs, paper_url
 TARGET, GENE, SPECIES, MECHANISM = "Target protein_ID", "Target gene_ID", "Target_species", "Mechanism"
 DISEASE, DISEASE_ID, YEAR, LEVEL, SOURCE = "Disease name", "Disease_ID", "Year", "Evidence Level", "Source (URL)"
 STATUS = "Curation status"
+FILLED = (STATUS, TARGET, GENE, SPECIES, MECHANISM, DISEASE, DISEASE_ID, YEAR, SOURCE)  # what a run can change
 NO_TARGET_TEXT = "no protein target"
 REVIEWED = "reviewed"
 EVIDENCE_COLUMNS = ["Entity_ID", "Row", "Column", "Value", "Origin", "Review", "Paper", "Sentence IDs", "Quote", SOURCE, "Finding"]

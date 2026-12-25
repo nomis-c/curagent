@@ -22,7 +22,7 @@ from curagent.files import data_dir, usecase_dir, usecase_name
 from curagent.names import NameMatcher, terms_regex
 from curagent.schema import NO_TARGET, FindingRecord
 from curagent.store import load_findings, load_l0, load_runs, newest_runs, paper_url, review_gap_seconds, update_review
-from curagent.table import REVIEWED, table_name, write_tables
+from curagent.table import FILLED, REVIEWED, table_name, write_tables
 from curagent.usecases import USECASES
 
 # papers, cache, and queries are shared. input holds source tables. None of them is a use case.
@@ -137,9 +137,9 @@ def main() -> None:
         finding, judgement = record.finding, record.judgement
         with st.container(border=True):
             st.markdown(f"**{html.escape(record.entity_id)}** {describe(record)}")
+            study = " · ".join(dict.fromkeys(text for text in (finding.study_type.replace("_", " "), finding.species) if text))
             verdict = f"{VERDICT[judgement.verdict]} {judgement.verdict}: {judgement.reason}" if judgement else "⚪ not judged"
-            st.markdown(f"{verdict}  \n{modes.get(record.run_id, '?')} · {finding.study_type}, "
-                        f"{finding.species or 'species not given'} · {REVIEW[record.review]} {record.review}")
+            st.markdown(f"{verdict}  \n{modes.get(record.run_id, '?')} · {study} · {REVIEW[record.review]} {record.review}")
             entity = entities.get(record.entity_id)
             entity_terms = NameMatcher.of(entity, uc).pattern if entity else terms_regex([record.entity_id])
             words = [finding.target_name, record.gene, record.protein, finding.disease_name, record.disease_label]
@@ -173,7 +173,10 @@ def main() -> None:
         else:
             st.caption(str(folder / f"{source.stem}.csv"))
             new = {int(line["Row"]) for line in evidence if line["Origin"] != "lookup"}
-            st.dataframe([row for number, row in enumerate(rows, start=2) if number in new or not only_new], hide_index=True)
+            first = [name for name in rows[0] if name in ("Tracer_ID", "Drug_ID")] + [name for name in FILLED if name in rows[0]]
+            order = first + [name for name in rows[0] if name not in first]
+            visible = [row for number, row in enumerate(rows, start=2) if number in new or not only_new]
+            st.dataframe(visible, hide_index=True, column_order=order)
             with st.expander(f"Evidence ({len(evidence)})"):
                 st.dataframe(evidence, hide_index=True)
             checks = read_csv(folder / f"{source.stem}_to_check.csv")

@@ -192,3 +192,21 @@ def test_a_bug_in_a_tool_is_not_reported_as_an_empty_result(scripted, tmp_path, 
     with pytest.raises(AttributeError):
         run_agent(PSMA11, UC, tmp_path, with_judge=False)
     assert _trace(tmp_path)["status"] == "failed"
+
+
+@pytest.mark.parametrize("tool, args", [
+    ("find_sentences", {"pmcid": 1}), ("find_sentences", {"pmcid": None}), ("read_sentences", {"first_id": None, "last_id": 3}),
+    ("read_paper", {"pmcid": None}), ("lookup_uniprot", {"name": None}), ("lookup_mondo", {"name": ["a"]}),
+    ("search_papers", {"query": None}), ("search_papers", {"query": "x", "limit": "many"}),
+    ("record_finding", {"kind": "target"}), ("finish", {}), ("no_such_tool", {}),
+])
+def test_wrong_arguments_are_an_answer_to_the_model_and_not_a_crash(tmp_path, tool, args):
+    result = run_module.Run(PSMA11, UC, tmp_path, "agent").call(tool, args)
+    assert "error" in result or result["status"] == "rejected"
+
+
+def test_a_single_term_given_as_text_is_one_term(tmp_path):
+    run = run_module.Run(PSMA11, UC, tmp_path, "agent")
+    run.ctx.papers["PMC0000001"] = PAPER
+    assert run.call("find_sentences", {"pmcid": "PMC0000001", "terms": "glucose"})["sentences"] == []
+    assert len(run.call("find_sentences", {"pmcid": "PMC0000001", "terms": "affinity"})["sentences"]) == 1
