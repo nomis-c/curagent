@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from curagent.cli import main
 from curagent.config import config
 from curagent.context import WINDOW_RADIUS
-from curagent.llm import LLMError, chat_json
+from curagent.llm import LLMError, assistant_message, chat_json, chat_tools
 from curagent.schema import Judgement, QueryPaper
 from curagent.verify import ClaimDraft, ClaimList, VerificationRecord, verify_paper
 
@@ -308,3 +308,108 @@ def test_verify_command_writes_one_paper(monkeypatch, tmp_path, capsys):
     saved = (root / "verification.jsonl").read_text(encoding="utf-8")
     assert "hexokinase" in saved
     assert "PMC9" not in saved
+
+
+def _tool_reply(request):
+    return httpx.Response(
+        200,
+        json={
+            "choices": [
+                {
+                    "message": {
+                        "content": None,
+                        "tool_calls": [
+                            {"id": "c1", "type": "function", "function": {"name": "search", "arguments": '{"q": "x"}'}}
+                        ],
+                    }
+                }
+            ],
+            "usage": {"prompt_tokens": 7, "completion_tokens": 3},
+        },
+    )
+
+
+def _llm_env(monkeypatch, tmp_path, handler):
+    monkeypatch.setattr(config, "_data_dir", tmp_path)
+    monkeypatch.setattr(config, "HTTP_TRANSPORT", httpx.MockTransport(handler))
+    monkeypatch.setenv("CURAGENT_DOTENV", str(tmp_path / "none"))
+    monkeypatch.setenv("LLM_MODEL", "model-a")
+    monkeypatch.setenv("LLM_API_KEY", "secret")
+    monkeypatch.setenv("LLM_BASE_URL", "https://llm.test/v1")
+
+
+def test_tool_step_is_cached_and_replayed_without_a_key(monkeypatch, tmp_path):
+    sent = []
+
+    def handler(request):
+        sent.append(json.loads(request.content))
+        return _tool_reply(request)
+
+    _llm_env(monkeypatch, tmp_path, handler)
+    messages = [{"role": "user", "content": "hi"}]
+    tools = [{"type": "function", "function": {"name": "search", "parameters": {"type": "object"}}}]
+    first = chat_tools(messages, tools)
+    assert first["tool_calls"] == [{"id": "c1", "name": "search", "arguments": '{"q": "x"}'}]
+    assert first["usage"] == {"prompt_tokens": 7, "completion_tokens": 3}
+    assert first["cached"] is False
+    assert sent[0]["tools"] == tools and sent[0]["model"] == "model-a"
+    assert assistant_message(first)["tool_calls"][0]["function"]["name"] == "search"
+
+    monkeypatch.setenv("LLM_API_KEY", "")
+    second = chat_tools(messages, tools)
+    assert second == {**first, "cached": True}
+    monkeypatch.setenv("LLM_API_KEY", "secret")
+    chat_tools(messages, tools, use_cache=False)
+    assert len(sent) == 2
+
+
+def test_json_call_reports_its_tokens_also_from_the_cache(monkeypatch, tmp_path):
+    def handler(request):
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": '{"answer": "x"}'}}],
+                "usage": {"prompt_tokens": 11, "completion_tokens": 2},
+            },
+        )
+
+    class Answer(BaseModel):
+        answer: str
+
+    _llm_env(monkeypatch, tmp_path, handler)
+    seen = []
+    for _ in range(2):
+        chat_json("p", "s", Answer, on_usage=lambda usage, cached: seen.append((usage, cached)))
+    usage = {"prompt_tokens": 11, "completion_tokens": 2}
+    assert seen == [(usage, False), (usage, True)]
+
+
+def test_dotenv_value_can_point_to_an_environment_variable(monkeypatch, tmp_path):
+    keys = []
+
+    def handler(request):
+        keys.append(request.headers["Authorization"])
+        return _tool_reply(request)
+
+    _llm_env(monkeypatch, tmp_path, handler)
+    env = tmp_path / "env"
+    env.write_text("LLM_API_KEY=${MY_PROVIDER_KEY}\n", encoding="utf-8")
+    monkeypatch.setenv("CURAGENT_DOTENV", str(env))
+    monkeypatch.delenv("LLM_API_KEY")
+    monkeypatch.setenv("MY_PROVIDER_KEY", "from-env")
+    chat_tools([{"role": "user", "content": "hi"}], [])
+    assert keys == ["Bearer from-env"]
+
+
+def test_a_busy_endpoint_is_retried(monkeypatch, tmp_path):
+    replies = [httpx.Response(429), httpx.Response(503)]
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return replies.pop(0) if replies else _tool_reply(request)
+
+    _llm_env(monkeypatch, tmp_path, handler)
+    monkeypatch.setattr(config, "HTTP_BACKOFF_S", 0.0)
+    assert chat_tools([{"role": "user", "content": "hi"}], [])["tool_calls"]
+    assert len(calls) == 3
