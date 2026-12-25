@@ -1,9 +1,9 @@
 site_name: curagent manual
 site_url: https://nomis-c.github.io/curagent/
-site_description: Evidence-grounded curation of radiotracers. How the software works, and how to use it.
+site_description: Fill the empty cells of a radiotracer table from papers. How the software works, and how to use it.
 repo_url: https://github.com/nomis-c/curagent
 repo_name: nomis-c/curagent
-edit_uri: edit/dev/olostep/docs/
+edit_uri: edit/main/docs/
 
 theme:
   name: material
@@ -48,3 +48,4 @@ plugins:
 
 nav:
   - Manual: index.md
+  - Evaluation: evaluation.md
