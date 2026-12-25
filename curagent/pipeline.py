@@ -83,7 +83,7 @@ def run_pipeline(
             if not sentences:
                 continue
             extraction = chat_json(_prompt(run, sentences), extract_system(uc), Extraction, role="agent",
-                                   use_cache=use_cache, on_usage=run.add_usage)
+                                   use_cache=use_cache, on_usage=run.add_usage, session=run.run_id)
             for item in extraction.findings:
                 _record(run, item, paper)
         run.finished, run.status, run.note = True, "finished", f"{read} papers read"

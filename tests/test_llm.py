@@ -289,3 +289,36 @@ def test_a_busy_endpoint_is_retried(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "HTTP_BACKOFF_S", 0.0)
     assert chat_tools([{"role": "user", "content": "hi"}], [])["tool_calls"]
     assert len(calls) == 3
+
+
+def test_a_session_id_goes_into_the_header_and_not_into_the_cache_key(monkeypatch, tmp_path):
+    """OpenCode Go needs a stable `x-opencode-session` per run. Two runs must still share a cached reply."""
+
+    _isolate(monkeypatch, tmp_path)
+    monkeypatch.setenv("LLM_MODEL", "demo")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.headers.get("x-opencode-session"), request.headers["user-agent"]))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "hi"}}]})
+
+    _client(monkeypatch, handler)
+    assert chat_tools([{"role": "user", "content": "x"}], [], session="run-a")["content"] == "hi"
+    assert chat_tools([{"role": "user", "content": "x"}], [], session="run-b")["cached"] is True
+    assert seen == [("ses_run-a", "curagent")]
+
+
+def test_without_a_session_the_header_is_left_out(monkeypatch, tmp_path):
+    _isolate(monkeypatch, tmp_path)
+    monkeypatch.setenv("LLM_MODEL", "demo")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append("x-opencode-session" in request.headers)
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"word": "ok"}'}}]})
+
+    _client(monkeypatch, handler)
+    assert chat_json("prompt", "system", Echo).word == "ok"
+    assert seen == [False]

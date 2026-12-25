@@ -215,4 +215,4 @@ def judge_prompt(rec: FindingRecord) -> str:
 
 
 def judge(rec: FindingRecord, uc: UseCase) -> Judgement:
-    return chat_json(judge_prompt(rec), judge_system(uc), Judgement, role="judge")
+    return chat_json(judge_prompt(rec), judge_system(uc), Judgement, role="judge", session=rec.run_id)

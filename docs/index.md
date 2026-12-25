@@ -107,6 +107,10 @@ Settings come from the environment, then from `.env` in the repository root. `.e
 | `CURAGENT_PRICE_IN`, `CURAGENT_PRICE_OUT` | Optional, EUR per million tokens, for the cost column of `eval` |
 | `CURAGENT_USECASE`, `CURAGENT_DATA` | Default use case (`tracers`) and data folder (`data/`) |
 
+Each run names itself in an `x-opencode-session` header, so a subscription that routes by conversation, such as
+OpenCode Go, accepts the calls. The name is the run ID and stays out of the reply cache, so a stored reply is
+still replayed. `.env.example` has the settings for it.
+
 ### Commands
 
 ```bash

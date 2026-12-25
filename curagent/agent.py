@@ -116,7 +116,7 @@ def run_agent(
     steps, warned, results = 0, False, {}
     with run.recorded():
         while steps < max_steps and not run.finished:
-            step = chat_tools(_context(messages, results), tool_list, use_cache=use_cache)
+            step = chat_tools(_context(messages, results), tool_list, use_cache=use_cache, session=run.run_id)
             run.add_usage(step["usage"], step["cached"])
             messages.append(assistant_message(step))
             if not step["tool_calls"]:

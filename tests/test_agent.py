@@ -58,7 +58,7 @@ def scripted(monkeypatch):
     """Replace the model with SCRIPT and the network tools with fixed data."""
     seen = []
 
-    def fake_chat_tools(messages, tool_list, use_cache=True):
+    def fake_chat_tools(messages, tool_list, use_cache=True, session=""):
         seen.append([dict(m) for m in messages])
         i = sum(1 for m in messages if m["role"] == "assistant")
         calls = SCRIPT[i] if i < len(SCRIPT) else []
@@ -87,6 +87,18 @@ def test_agent_run_end_to_end(scripted, tmp_path):
     assert trace["tokens"] == {"prompt_tokens": 700, "completion_tokens": 70}
 
     assert not unanswered(run.messages)          # the call after finish got an answer too
+
+
+def test_every_call_of_one_run_names_the_same_session(scripted, tmp_path, monkeypatch):
+    """The run ID is the conversation: one session per tracer, for endpoints that route by it."""
+
+    seen = []
+    real = agent.chat_tools
+    monkeypatch.setattr(agent, "chat_tools",
+                        lambda messages, tool_list, use_cache=True, session="": seen.append(session)
+                        or real(messages, tool_list, use_cache=use_cache))
+    run = run_agent(PSMA11, UC, tmp_path, with_judge=False)
+    assert set(seen) == {run.run_id} and len(seen) > 1
 
 
 def test_budget_answers_every_parallel_call(scripted, tmp_path):
@@ -142,7 +154,7 @@ def _trace(tmp_path):
 
 
 def test_a_model_error_marks_the_run_as_failed(tmp_path, monkeypatch):
-    def broken(messages, tool_list, use_cache=True):
+    def broken(messages, tool_list, use_cache=True, session=""):
         raise LLMError("LLM request failed: HTTP 500")
 
     monkeypatch.setattr(agent, "chat_tools", broken)
@@ -155,7 +167,7 @@ def test_a_run_without_any_working_search_is_failed_not_empty(tmp_path, monkeypa
     """Otherwise an outage of Europe PMC would look like "no evidence exists"."""
     script = [[call("search_papers", query="PSMA-11")], [call("finish", note="nothing found")]]
 
-    def model(messages, tool_list, use_cache=True):
+    def model(messages, tool_list, use_cache=True, session=""):
         i = sum(1 for m in messages if m["role"] == "assistant")
         return {"content": "", "tool_calls": [{"id": f"c{i}", **c} for c in script[i]],
                 "usage": {"prompt_tokens": 1, "completion_tokens": 1}, "cached": False}

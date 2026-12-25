@@ -61,7 +61,7 @@ def scripted(monkeypatch):
             raise HTTPError("HTTPError: No full text for PMC2")
         return _paper(pmcid)
 
-    def chat(prompt, system, model, role="agent", use_cache=True, on_usage=None):
+    def chat(prompt, system, model, role="agent", use_cache=True, on_usage=None, session=""):
         seen["prompts"].append(system + prompt)
         on_usage({"prompt_tokens": 50, "completion_tokens": 5}, False)
         return model.model_validate(ANSWER if "PMC1:" in prompt else {"findings": []})
@@ -123,7 +123,7 @@ def test_short_sentence_ids_and_the_papers_abbreviations_are_resolved(monkeypatc
         return Paper(pmcid=pmcid, title="PET", source="test", abbreviations={"PCa": "prostate cancer"},
                      sentences=[Sentence(id=f"{pmcid}:s0001", section="results", paragraph=1, text=text)])
 
-    def chat(prompt, system, model, role="agent", use_cache=True, on_usage=None):
+    def chat(prompt, system, model, role="agent", use_cache=True, on_usage=None, session=""):
         return model.model_validate({"findings": [
             _finding(kind="disease", name="PCa", role="study_population", sentence_ids=["s0001"]),
             _finding(kind="disease", name="renal cell carcinoma (RCC)", role="study_population", sentence_ids=["[PMC1:s0001]"]),
