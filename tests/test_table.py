@@ -7,7 +7,7 @@ import pytest
 
 from curagent import table as table_module
 from curagent.http import HTTPError
-from curagent.schema import DiseaseCandidate, Finding, FindingRecord, Judgement, Paper, ProteinCandidate, Sentence
+from curagent.schema import DiseaseCandidate, Finding, FindingRecord, Judgement, Paper, PaperHit, ProteinCandidate, Sentence
 from curagent.store import append_finding
 from curagent.table import build, write_tables
 
@@ -32,6 +32,7 @@ def services(monkeypatch, cfg):
     monkeypatch.setattr(table_module, "protein_by_accession", PROTEINS.get)
     monkeypatch.setattr(table_module, "exact_mondo", DISEASES.get)
     monkeypatch.setattr(table_module, "lookup_mondo", lambda name, limit=1: [DiseaseCandidate(mondo="MONDO:99", label="closest")])
+    monkeypatch.setattr(table_module, "search_papers", lambda query, limit: [])
     for number, year in ((1, 2019), (2, 2021)):
         paper = Paper(pmcid=f"PMC{number}", title="t", year=year, source="test")
         cfg.papers_dir.mkdir(parents=True, exist_ok=True)
@@ -62,7 +63,7 @@ def _record(entity="T", pmc=1, review="pending", verdict="supported", run_id="ru
         evidence=[Sentence(id=f"PMC{pmc}:s0001", section="results", paragraph=1, text=f"Sentence {number}.")],
         gene=PROTEINS[finding["uniprot"]].gene if finding.get("uniprot") else "",
         gene_id=PROTEINS[finding["uniprot"]].gene_id if finding.get("uniprot") else "",
-        disease_label=finding.pop("label", ""), disease_synonyms=finding.pop("synonyms", []),
+        disease_label=finding.pop("label", ""), disease_synonyms=finding.pop("synonyms", []), warnings=finding.pop("warnings", []),
         judgement=judgement, review=review,
         finding=Finding(sentence_ids=[f"PMC{pmc}:s0001"], study_type="human", **finding),
     )
@@ -200,6 +201,31 @@ def test_a_new_row_waits_for_its_own_disease_and_the_target_only(tmp_path):
     result = _build(table, _target("P1", review="accepted"), _disease("MONDO:7", "glioma"),
                     _disease("MONDO:8", "prostate cancer", review="accepted"), status=True)
     assert [row["Curation status"] for row in result.rows] == ["unreviewed", "reviewed"]
+
+
+def test_a_missing_year_comes_from_the_search_record(tmp_path, monkeypatch):
+    asked = []
+
+    def search(query, limit):
+        asked.append(query)
+        return [PaperHit(pmcid="PMC3", title="t", year=2024)]
+
+    monkeypatch.setattr(table_module, "search_papers", search)
+    result = _build(_table(tmp_path, _row()), _disease("MONDO:7", "glioma", pmc=3), _disease("MONDO:8", "prostate cancer", pmc=2))
+    assert [row["Year"] for row in result.rows] == ["2024", "2021"]
+    assert asked == ["PMCID:PMC3"]
+
+
+def test_a_doubtful_disease_id_is_in_the_table_and_on_the_list(tmp_path):
+    doubt = ["Neither the MONDO label 'x' nor a synonym occurs in the span; check the mapping."]
+    result = _build(
+        _table(tmp_path, _row()),
+        _record(kind="disease", mondo="MONDO:5", disease_name="Lobular cancer", label="lobular syndrome", disease_role="study_population", warnings=doubt),
+        _record(kind="disease", mondo="MONDO:7", disease_name="gliomas", label="glioma", disease_role="study_population", warnings=doubt),
+    )
+    assert [row["Disease_ID"] for row in result.rows] == ["MONDO:5", "MONDO:7"]
+    assert [(c["Column"], c["Found"], c["Reason"]) for c in result.to_check] == [
+        ("Disease_ID", "MONDO:5 lobular syndrome", "the paper says 'Lobular cancer', check the ID")]
 
 
 # --- the three tables -------------------------------------------------------------------------------------------

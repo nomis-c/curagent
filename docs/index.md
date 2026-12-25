@@ -57,7 +57,7 @@ result/
   reviewed/              only what a person accepted, from either mode
     radiopharm_tracers.csv            the table
     radiopharm_tracers_evidence.csv   for every new value: origin, paper, sentence IDs, quote, link
-    radiopharm_tracers_to_check.csv   contradictions, findings with a doubt, names without an exact ID
+    radiopharm_tracers_to_check.csv   contradictions, findings the judge doubts, disease IDs to check
 ```
 
 The reviewed table has exactly the columns of the input. The unreviewed ones have one more, `Curation status`:
@@ -78,8 +78,8 @@ A cell with a value is never changed. What contradicts it goes to the `to_check`
 | `Target protein_ID`, `Target gene_ID` | UniProt and NCBI Gene IDs of the found targets, joined with `;` in the same order |
 | `Target_species` | Organism of the UniProt entry. The species of a study is not used |
 | `Mechanism` | The relation, for example `binds`. One value if it is the same for all targets, otherwise in target order. `binds (P30536)` if only some of the known targets were confirmed. `no protein target` if papers state that |
-| `Disease name`, `Disease_ID` | MONDO label and ID. The first new disease goes into the tracer's row without a disease, each further one into a new row |
-| `Disease_ID` of a disease that was already there | Only if exactly one MONDO term has this name or synonym. Otherwise the closest term is listed in `to_check` |
+| `Disease name`, `Disease_ID` | MONDO label and ID. The first new disease goes into the tracer's row without a disease, each further one into a new row. If the paper words it differently from MONDO, the ID is also listed in `to_check` |
+| `Disease_ID` of a disease that was already there | Only if exactly one MONDO term has this name or synonym. Spelling, plural, an abbreviation in brackets and "NOS" do not matter. Otherwise the closest term is listed in `to_check` |
 | `Year` | Only for a new disease: the year of the earliest cited paper |
 | `Source (URL)` | The links of the cited papers are added |
 | `Evidence Level`, `CID`, `SID`, `Radiopharm_ID` | Not filled. A new row leaves `Evidence Level` empty |
