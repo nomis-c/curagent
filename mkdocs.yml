@@ -48,4 +48,3 @@ plugins:
 
 nav:
   - Manual: index.md
-  - Collaboration: agentsync.md

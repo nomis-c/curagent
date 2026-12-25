@@ -333,12 +333,9 @@ Tests are offline. HTTP is stubbed. The Olostep tests clear `OLOSTEP_API_KEY`.
 ```bash
 uv run pytest -q
 bash .github/scripts/run-tests.sh product
-bash .github/scripts/run-tests.sh agentsync
 ```
 
 In CI, the paper-collection jobs point the proxy at a closed local port, so a test that forgot its stub fails immediately.
-
-GitHub also runs an agentsync check for merge conflicts between live agent branches. How several people and their coding agents share this repository is the [collaboration](agentsync.md) page.
 
 ### Where the code lives
 
@@ -358,7 +355,6 @@ curagent/verify.py         on main: propose, then judge
 curagent/evaluate.py       on main: reference set and the report
 curagent/store.py          on main: findings, traces, export
 app.py                     on main: review screen
-tools/agentsync/           collaboration CLI
 ```
 
 The console script `curagent` and `python -m curagent` both call `curagent.cli:main`.
