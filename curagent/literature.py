@@ -14,7 +14,7 @@ from curagent.http import HTTPError, atomic_write, get
 from curagent.olostep import paper_from_pmc
 from curagent.parse_bioc import parse_bioc
 from curagent.parse_jats import parse_jats
-from curagent.schema import Paper, PaperHit, QueryPaper
+from curagent.schema import Paper, PaperHit, QueryPaper, Sentence
 
 SEARCH_URL = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
 BIOC_URL = "https://www.ncbi.nlm.nih.gov/research/bionlp/RESTful/pmcoa.cgi/BioC_json/{pmcid}/unicode"
@@ -226,3 +226,44 @@ def _query_document(hit: PaperHit, paper: Paper) -> QueryPaper:
         abbreviations=dict(paper.abbreviations),
         sentences=list(paper.sentences),
     )
+
+
+def find_sentences(
+    paper: Paper,
+    include: re.Pattern | None = None,
+    also: re.Pattern | None = None,
+    sections: list[str] | None = None,
+    limit: int = 25,
+) -> list[Sentence]:
+    """Sentences that match `include` (the tracer) and, if given, `also` ("bind|affinity")."""
+    found = []
+    for sentence in paper.sentences:
+        if sections and sentence.section not in sections:
+            continue
+        if include is not None and not include.search(sentence.text):
+            continue
+        if also is not None and not also.search(sentence.text):
+            continue
+        found.append(sentence)
+        if len(found) >= limit:
+            break
+    return found
+
+
+def sentence_range(paper: Paper, first_id: str, last_id: str) -> list[Sentence]:
+    position = {sentence.id: index for index, sentence in enumerate(paper.sentences)}
+    for sentence_id in (first_id, last_id):
+        if sentence_id not in position:
+            raise ValueError(f"{sentence_id} is not in {paper.pmcid}")
+    first, last = sorted((position[first_id], position[last_id]))
+    return paper.sentences[first : last + 1]
+
+
+def outline(paper: Paper, matcher) -> dict:
+    """What the agent sees of a paper it opened: sentences and tracer mentions per section."""
+    sections: dict[str, dict[str, int]] = {}
+    for sentence in paper.sentences:
+        counts = sections.setdefault(sentence.section, {"sentences": 0, "mentions": 0})
+        counts["sentences"] += 1
+        counts["mentions"] += int(matcher.mentions(sentence.text))
+    return {"pmcid": paper.pmcid, "title": paper.title, "year": paper.year, "sections": sections}
