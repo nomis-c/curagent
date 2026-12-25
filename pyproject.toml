@@ -1,7 +1,7 @@
 [project]
 name = "curagent"
 version = "0.1.0"
-description = "Evidence-grounded curation agent"
+description = "Fill the empty cells of a radiotracer table from open-access papers, with a sentence as evidence"
 requires-python = ">=3.11"
 dependencies = [
     "httpx>=0.27",
@@ -11,7 +11,6 @@ dependencies = [
 
 [project.optional-dependencies]
 ui = ["streamlit", "pandas"]
-nlp = ["spacy>=3.7,<3.8", "click>=8"]
 
 [dependency-groups]
 dev = ["pytest"]

@@ -1,23 +1,25 @@
-"""Find papers for a tracer table, and run the evaluation commands."""
+"""The commands. `curagent fill --mode agent|pipeline` fills the empty cells of a table."""
 
 import argparse
 import sys
 from pathlib import Path
 
+from curagent.baselines import run_l0
 from curagent.config import config
 from curagent.entities import load_entities, search_names
-from curagent.evaluate import load_source_table, select_entities, write_eval_set, write_metrics
+from curagent.evaluate import load_eval_set, load_source_table, select_entities, write_eval_set, write_metrics
 from curagent.files import usecase_dir
-from curagent.fill import fill_table
+from curagent.fill import MODES, WORKERS, Report, batch, fill, judge_open, select
 from curagent.literature import accept_hit, query_slug, search_papers
-from curagent.context import ContextError
 from curagent.llm import LLMError
-from curagent.schema import Entity, QueryPaper
-from curagent.store import export_accepted
-from curagent.verify import verify_paper, write_verifications
+from curagent.schema import Entity
+from curagent.store import load_l0
+from curagent.table import table_name, write_tables
+from curagent.usecase import UseCase
+from curagent.usecases import get as get_usecase
 
 MAX_SYNONYM_QUERIES = 5
-_EVAL_COMMANDS = {"eval-set", "eval", "export", "verify", "fill"}
+_COMMANDS = {"fill", "export", "judge", "l0", "eval-set", "eval"}
 
 
 def resolve_table(name: str) -> Path:
@@ -72,10 +74,76 @@ def _root(args) -> Path:
     return usecase_dir(args.usecase)
 
 
+def _table(args, uc: UseCase) -> Path:
+    return resolve_table(args.table) if args.table else uc.table()
+
+
+def _ids(text: str) -> list[str]:
+    return [item.strip() for item in (text or "").split(",") if item.strip()]
+
+
+def _selected(args, uc: UseCase) -> list[Entity]:
+    ids = _ids(args.ids)
+    if args.eval:
+        ids += [entity.entity_id for entity in load_eval_set(_root(args) / "eval" / "eval_set.csv")]
+    return select(load_entities(_table(args, uc)), ids=ids or None, everything=args.all, n=args.n)
+
+
+def _finish(report: Report, what: str) -> int:
+    print(f"{what}: {len(report.done)} done, {len(report.skipped)} already there, {len(report.failed)} failed")
+    for entity_id, error in report.failed.items():
+        print(f"failed: {entity_id}  {error}", file=sys.stderr)
+    return 1 if report.failed else 0
+
+
+def _write(table: Path, root: Path, only: str | None = None) -> None:
+    for name, result in write_tables(table, root, only).items():
+        cells = len({(line["Row"], line["Column"]) for line in result.evidence if line["Origin"] != "lookup"})
+        print(f"{config.result_dir / name / table.name}  {cells} cells from papers, {len(result.to_check)} lines to check")
+
+
+def cmd_fill(args) -> int:
+    """Run one mode, then write its table."""
+
+    uc = get_usecase(args.usecase)
+    root = _root(args)
+    entities = _selected(args, uc)
+    print(f"{args.mode}: {len(entities)} {uc.entity_short}s", flush=True)
+    report = fill(
+        args.mode, entities, uc, root, workers=args.workers, redo=args.redo, use_cache=not args.fresh,
+        n_papers=args.papers, max_steps=args.steps,
+    )
+    code = _finish(report, args.mode)
+    _write(_table(args, uc), root, only=table_name(args.mode))
+    return code
+
+
+def cmd_export(args) -> None:
+    _write(_table(args, get_usecase(args.usecase)), _root(args))
+
+
+def cmd_judge(args) -> int:
+    judged, waiting = judge_open(get_usecase(args.usecase), _root(args), args.workers, print)
+    print(f"judged {judged} of {waiting} open findings")
+    return 0 if judged == waiting else 1
+
+
+def cmd_l0(args) -> int:
+    """Ask the plain model without tools and check the papers it cites."""
+
+    uc = get_usecase(args.usecase)
+    root = _root(args)
+    there = set() if args.redo else set(load_l0(root / "baselines" / "l0.jsonl"))
+    entities = _selected(args, uc)
+    report = Report(skipped=[entity.entity_id for entity in entities if entity.entity_id in there])
+    todo = [entity for entity in entities if entity.entity_id not in there]
+    batch(todo, lambda entity: run_l0(entity, uc, root, print), report, args.workers)
+    return _finish(report, "l0")
+
+
 def cmd_eval_set(args) -> None:
-    entities = load_source_table(Path(args.table))
-    ids = [item.strip() for item in (args.ids or "").split(",") if item.strip()] or None
-    chosen = select_entities(entities, n=None if args.all else args.n, ids=ids)
+    entities = load_source_table(_table(args, get_usecase(args.usecase)))
+    chosen = select_entities(entities, n=None if args.all else args.n, ids=_ids(args.ids) or None)
     dest = Path(args.output) if args.output else _root(args) / "eval" / "eval_set.csv"
     write_eval_set(dest, chosen)
     with_target = sum(1 for entity in chosen if entity.known_uniprot)
@@ -88,115 +156,68 @@ def cmd_eval(args) -> None:
     print(markdown, end="" if markdown.endswith("\n") else "\n")
 
 
-def cmd_export(args) -> None:
-    root = _root(args)
-    dest = Path(args.output) if args.output else root / "accepted.csv"
-    rows = export_accepted(root / "findings.jsonl", dest)
-    print(f"wrote {len(rows)} accepted cells to {dest}")
-
-
-def cmd_fill(args) -> int:
-    """Fill answer cells of the input table from stored papers."""
-
-    table = resolve_table(args.table)
-    dest = Path(args.output) if args.output else config.result_dir / "filled.csv"
-    print(f"fill {table} -> {dest}", flush=True)
-    try:
-        counts = fill_table(table, dest, limit=args.limit, n=args.n)
-    except (FileNotFoundError, ValueError, LLMError) as exc:
-        print(exc, file=sys.stderr)
-        return 1
-    print(
-        f"filled {counts['rows']} rows for {counts['entities']} entities "
-        f"({counts['with_target']} with a target, {counts['with_disease']} with a disease) to {dest}"
-    )
-    return 0
-
-
-def cmd_verify(args) -> int:
-    """Judge claims from excerpts around the tracer. One paper unless --limit says otherwise."""
-
-    names = [args.entity]
-    if args.table:
-        entities = load_entities(Path(args.table))
-        found = entities.get(args.entity)
-        if found is None:
-            print(f"unknown entity id: {args.entity}", file=sys.stderr)
-            return 1
-        names = [found.entity_id, *found.synonyms]
-    folder = config.queries_dir / query_slug(args.entity)
-    paths = sorted(folder.glob("*.json"))
-    if not paths:
-        print(f"no stored papers for {args.entity} in {folder}", file=sys.stderr)
-        return 1
-    chosen = paths[: max(1, args.limit)]
-    records = []
-    try:
-        for path in chosen:
-            paper = QueryPaper.model_validate_json(path.read_text(encoding="utf-8"))
-            records.extend(verify_paper(args.entity, names, paper))
-    except (LLMError, ContextError) as exc:
-        print(exc, file=sys.stderr)
-        return 1
-    dest = Path(args.output) if args.output else _root(args) / "verification.jsonl"
-    added = write_verifications(dest, records)
-    for record in records:
-        judgement = record.judgement
-        print(
-            f"{record.pmcid}  {record.kind}  {record.name}  {judgement.verdict}  {judgement.reason}"
-        )
-    print(f"wrote {added} verified claims to {dest}")
-    return 0
-
-
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="curagent")
-    parser.add_argument("--usecase", default=None, help="use case folder under data/ (default tracers)")
-    parser.add_argument("--root", default=None, help="use-case directory, overrides --usecase")
+    parser = argparse.ArgumentParser(
+        prog="curagent",
+        description="Fill the empty cells of a tracer table from papers, with a sentence as evidence for each value.",
+        epilog="`curagent TABLE [--limit N]` only stores papers for each tracer. `streamlit run app.py` opens the review screen.",
+    )
+    parser.add_argument("--usecase", default=None, help="tracers (default) or drugs")
+    parser.add_argument("--root", default=None, help="folder for runs and findings (default data/<usecase>)")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    eval_set = sub.add_parser("eval-set", help="write eval/eval_set.csv from a tracer or drug table")
-    eval_set.add_argument("--table", required=True, help="source CSV (Tracer_ID or Drug_ID)")
-    eval_set.add_argument("-n", type=int, default=25, help="sample size (default 25)")
-    eval_set.add_argument("--all", action="store_true", help="keep every entity in the table")
-    eval_set.add_argument("--ids", default="", help="comma-separated entity ids, in this order")
-    eval_set.add_argument("-o", "--output", default=None)
-    eval_set.set_defaults(func=cmd_eval_set)
+    def command(name: str, function, text: str) -> argparse.ArgumentParser:
+        added = sub.add_parser(name, help=text, description=text)
+        added.set_defaults(func=function)
+        return added
 
-    evaluate = sub.add_parser("eval", help="score A, L1, L0, and M and write eval/metrics.md")
-    evaluate.add_argument("--partial", action="store_true", help="count judge verdict partial as a prediction")
-    evaluate.set_defaults(func=cmd_eval)
+    def table_option(to: argparse.ArgumentParser) -> None:
+        to.add_argument("--table", default=None, help="CSV path or a name under resources/ (default: the table of the use case)")
 
-    export = sub.add_parser("export", help="write accepted cells that fill a column to accepted.csv")
-    export.add_argument("-o", "--output", default=None)
-    export.set_defaults(func=cmd_export)
+    def selection(to: argparse.ArgumentParser) -> None:
+        to.add_argument("--ids", default="", help="comma-separated entity ids, in this order")
+        to.add_argument("--eval", action="store_true", help="the entities of eval/eval_set.csv")
+        to.add_argument("--all", action="store_true", help="every entity, also those without a gap")
+        to.add_argument("-n", type=int, default=None, help="only the first N")
+        to.add_argument("--redo", action="store_true", help="also run entities that are already done")
+        to.add_argument("--workers", type=int, default=WORKERS, help=f"entities at the same time (default {WORKERS})")
 
-    verify = sub.add_parser(
-        "verify",
-        help="judge claims from excerpts around the tracer, without UniProt or MONDO lookups",
-    )
-    verify.add_argument("--entity", required=True, help="tracer or drug id, as stored by the paper search")
-    verify.add_argument("--table", default=None, help="source CSV, used only for name variants")
-    verify.add_argument("--limit", type=int, default=1, help="papers to verify (default 1)")
-    verify.add_argument("-o", "--output", default=None)
-    verify.set_defaults(func=cmd_verify)
+    one = command("fill", cmd_fill, "Search papers for each tracer without a target or disease and write the table.")
+    one.add_argument("--mode", choices=MODES, default="agent",
+                     help="agent: the model searches and reads by itself. pipeline: the route is fixed in code")
+    table_option(one)
+    selection(one)
+    one.add_argument("--fresh", action="store_true", help="ask the model again instead of using stored replies")
+    one.add_argument("--papers", type=int, default=None, help="papers per tracer in mode pipeline (default 5)")
+    one.add_argument("--steps", type=int, default=None, help="tool calls per tracer in mode agent (default 40)")
 
-    fill = sub.add_parser("fill", help="fill the input table from stored papers")
-    fill.add_argument(
-        "--table",
-        default="10_diseases_expanded",
-        help="CSV path, or a name under resources/ (default 10_diseases_expanded)",
-    )
-    fill.add_argument("--limit", type=int, default=3, help="stored papers to read per entity (default 3)")
-    fill.add_argument("-n", type=int, default=None, help="fill only the first N entities")
-    fill.add_argument("-o", "--output", default=None)
-    fill.set_defaults(func=cmd_fill)
+    one = command("export", cmd_export, "Write the unreviewed tables and the reviewed table again.")
+    table_option(one)
+
+    one = command("judge", cmd_judge, "Judge findings that have no verdict yet, for example after a failed call.")
+    one.add_argument("--workers", type=int, default=WORKERS)
+
+    one = command("l0", cmd_l0, "Baseline: ask the plain model without tools and check the papers it cites.")
+    table_option(one)
+    selection(one)
+
+    one = command("eval-set", cmd_eval_set, "Write eval/eval_set.csv from a table.")
+    table_option(one)
+    one.add_argument("-n", type=int, default=25, help="sample size (default 25)")
+    one.add_argument("--all", action="store_true", help="keep every entity in the table")
+    one.add_argument("--ids", default="", help="comma-separated entity ids, in this order")
+    one.add_argument("-o", "--output", default=None)
+
+    one = command("eval", cmd_eval, "Compare agent, pipeline, plain model and manual work, and write eval/metrics.md.")
+    one.add_argument("--partial", action="store_true", help="count judge verdict partial as a prediction")
     return parser
 
 
-def _is_eval(argv: list[str]) -> bool:
+def _is_command(argv: list[str]) -> bool:
+    if not argv or argv[0] in {"-h", "--help"}:
+        return True
     for arg in argv:
-        if arg in _EVAL_COMMANDS:
+        if arg in _COMMANDS:
             return True
         if arg in {"--usecase", "--root"} or arg.startswith("--usecase=") or arg.startswith("--root="):
             return True
@@ -206,9 +227,9 @@ def _is_eval(argv: list[str]) -> bool:
 def _collect_main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="curagent",
-        description="Find and store papers for each tracer in a table. Evaluation commands: eval-set, eval, export, verify, fill.",
+        description="Find and store papers for each tracer in a table.",
     )
-    parser.add_argument("table", help="Table name under input/, or a path to a CSV")
+    parser.add_argument("table", help="Table name under resources/, or a path to a CSV")
     parser.add_argument("--limit", type=int, default=10, help="Papers to store per tracer (max 20)")
     args = parser.parse_args(argv)
     try:
@@ -230,9 +251,18 @@ def _collect_main(argv: list[str]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else list(argv)
-    if _is_eval(args):
-        parsed = build_parser().parse_args(args)
-        code = parsed.func(parsed)
+    if _is_command(args):
+        parser = build_parser()
+        if not args:
+            parser.print_help()
+            return 0
+        parsed = parser.parse_args(args)
+        try:
+            code = parsed.func(parsed)
+        except (LLMError, OSError, ValueError) as exc:
+            # A missing file or setting, an unknown ID, or a table that is open in Excel.
+            print(exc, file=sys.stderr)
+            return 1
         return 0 if code is None else code
     return _collect_main(args)
 
