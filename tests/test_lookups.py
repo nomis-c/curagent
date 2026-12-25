@@ -74,3 +74,10 @@ def test_exact_mondo_only_accepts_an_unambiguous_name(cfg, monkeypatch, name, do
     _serve(cfg, monkeypatch, lambda request: _terms(*docs))
     found = exact_mondo(name)
     assert (found.mondo if found else None) == expected
+
+
+def test_a_curly_apostrophe_finds_the_same_disease(cfg, monkeypatch):
+    docs = [("MONDO:2", "Alzheimer disease 2", []), ("MONDO:1", "Alzheimer disease", ["Alzheimer's disease"])]
+    seen = _serve(cfg, monkeypatch, lambda request: _terms(*docs))
+    assert lookup_mondo("Alzheimer’s disease")[0].mondo == "MONDO:1"
+    assert seen[0].url.params["q"] == "Alzheimer's disease"

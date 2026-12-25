@@ -48,7 +48,7 @@ def similarity(query: str, names: list[str]) -> float:
 
 
 def _clean(q: str) -> str:
-    return re.sub(r"[():\[\]{}\"^~*?\\/]", " ", q).strip()
+    return re.sub(r"[():\[\]{}\"^~*?\\/]", " ", q.replace("’", "'")).strip()
 
 
 def _protein_names(r: dict) -> list[str]:

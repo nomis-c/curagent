@@ -85,7 +85,7 @@ def run_pipeline(
             extraction = chat_json(_prompt(run, sentences), extract_system(uc), Extraction, role="agent",
                                    use_cache=use_cache, on_usage=run.add_usage)
             for item in extraction.findings:
-                _record(run, item)
+                _record(run, item, paper)
         run.finished, run.status, run.note = True, "finished", f"{read} papers read"
     if with_judge:
         judge_records(run.records, uc, root / "findings.jsonl", run.log)
@@ -125,20 +125,28 @@ def _prompt(run: Run, sentences: list[Sentence]) -> str:
     return f"{run.uc.entity.upper()}: {run.entity.entity_id} (also: {names})\n\n" + "\n".join(lines)
 
 
-def _record(run: Run, item: Extracted) -> None:
+def _full_name(name: str, paper: Paper) -> str:
+    """The name to look up: "PCa" as the paper defines it, "renal cell carcinoma (RCC)" without the short form."""
+    return paper.abbreviations.get(name) or re.sub(r"\s*\([^()]*\)$", "", name)
+
+
+def _record(run: Run, item: Extracted, paper: Paper) -> None:
     """Look the name up, take the first candidate, and hand the finding to check 1."""
     name = (item.name or "").strip()
-    finding = {"kind": item.kind, "sentence_ids": item.sentence_ids, "study_type": item.study_type,
+    query = _full_name(name, paper)
+    # The model often drops the paper from an ID ("s0003"). There is only one paper it can mean.
+    ids = [f"{paper.pmcid}:{sentence_id.strip('[] ').split(':')[-1]}" for sentence_id in item.sentence_ids]
+    finding = {"kind": item.kind, "sentence_ids": ids, "study_type": item.study_type,
                "species": item.species}
     if item.kind == "disease":
-        found = run.call("lookup_mondo", {"name": name}).get("candidates", []) if name else []
+        found = run.call("lookup_mondo", {"name": query}).get("candidates", []) if name else []
         if not found:
             return
         finding.update(disease_name=name, mondo=found[0]["mondo"], disease_role=item.role)
     else:
         finding["relation"] = item.relation
         if item.relation != NO_TARGET:
-            found = run.call("lookup_uniprot", {"name": name}).get("candidates", []) if name else []
+            found = run.call("lookup_uniprot", {"name": query}).get("candidates", []) if name else []
             if not found:
                 return
             finding.update(target_name=name, uniprot=found[0]["uniprot"], protein_role=item.role)
