@@ -113,3 +113,31 @@ def test_no_working_search_is_a_failed_run(tmp_path, monkeypatch):
         run_pipeline(TRACER, UC, tmp_path)
     trace = json.loads(next((tmp_path / "runs").glob("*.json")).read_text(encoding="utf-8"))
     assert trace["status"] == "failed"
+
+
+def test_short_sentence_ids_and_the_papers_abbreviations_are_resolved(monkeypatch, tmp_path):
+    looked_up = []
+
+    def paper(pmcid):
+        text = "[68Ga]Ga-PSMA-11 was given to patients with PCa and with renal cell carcinoma (RCC)."
+        return Paper(pmcid=pmcid, title="PET", source="test", abbreviations={"PCa": "prostate cancer"},
+                     sentences=[Sentence(id=f"{pmcid}:s0001", section="results", paragraph=1, text=text)])
+
+    def chat(prompt, system, model, role="agent", use_cache=True, on_usage=None):
+        return model.model_validate({"findings": [
+            _finding(kind="disease", name="PCa", role="study_population", sentence_ids=["s0001"]),
+            _finding(kind="disease", name="renal cell carcinoma (RCC)", role="study_population", sentence_ids=["[PMC1:s0001]"]),
+        ]})
+
+    def mondo(name):
+        looked_up.append(name)
+        return [DiseaseCandidate(mondo=f"MONDO:{len(looked_up)}", label=name)]
+
+    monkeypatch.setattr(run_module, "search_papers", lambda query, limit=10: [PaperHit(pmcid="PMC1", title="PET")])
+    monkeypatch.setattr(run_module, "get_paper", paper)
+    monkeypatch.setattr(run_module, "lookup_mondo", mondo)
+    monkeypatch.setattr(pipeline, "chat_json", chat)
+    run = run_pipeline(TRACER, UC, tmp_path, with_judge=False)
+    assert looked_up == ["prostate cancer", "renal cell carcinoma"]
+    assert [r.finding.disease_name for r in run.records] == ["PCa", "renal cell carcinoma (RCC)"]
+    assert [r.finding.sentence_ids for r in run.records] == [["PMC1:s0001"]] * 2
