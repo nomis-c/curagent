@@ -118,3 +118,8 @@ def test_an_abbreviation_in_brackets_is_not_part_of_the_name(cfg, monkeypatch):
     _serve(cfg, monkeypatch, _ols(MYELOMA))
     assert exact_mondo("Multiple myeloma (MM)").mondo == "MONDO:3"
     assert exact_mondo("Multiple myeloma (in remission)") is None
+
+
+def test_not_otherwise_specified_means_the_general_term(cfg, monkeypatch):
+    _serve(cfg, monkeypatch, _ols(GUT, NEN))
+    assert exact_mondo("Neuroendocrine tumour, NOS").mondo == "MONDO:1"

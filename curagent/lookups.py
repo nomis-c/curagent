@@ -48,6 +48,8 @@ def similarity(query: str, names: list[str]) -> float:
 
 
 def _clean(q: str) -> str:
+    if not isinstance(q, str):
+        raise TypeError(f"a name must be text, got {q!r}")
     return re.sub(r"[():\[\]{}\"^~*?\\/]", " ", q.replace("’", "'")).strip()
 
 
@@ -152,7 +154,8 @@ def name_key(name: str) -> str:
 
 def exact_mondo(name: str) -> DiseaseCandidate | None:
     """The one term with this label, or the one term with this synonym. Similar names do not count."""
-    name = re.sub(r"\s*\([A-Za-z]*[A-Z][A-Za-z]*\)$", "", name)  # "Multiple myeloma (MM)"
+    # "Multiple myeloma (MM)", "Neuroendocrine tumour, NOS" (not otherwise specified: the general term)
+    name = re.sub(r"\s*\([A-Za-z]*[A-Z][A-Za-z]*\)$|,?\s+NOS$", "", name)
     key = name_key(name)
     for exact in (True, False):
         found = _mondo_search(name, exact)
