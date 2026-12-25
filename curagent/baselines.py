@@ -77,7 +77,7 @@ def _clean_pmid(p: str) -> str:
     return re.sub(r"\D", "", str(p))
 
 
-def score_item(item: L0Item, entity_id: str, uc: UseCase, matcher: NameMatcher) -> L0Claim:
+def score_item(item: L0Item, entity_id: str, uc: UseCase, matcher: NameMatcher, session: str = "") -> L0Claim:
     c = L0Claim(kind=item.kind, name=item.name, relation=item.relation, claim=item.claim, citations=[],
                 verdict="no_citation")
     if item.kind == "target":
@@ -124,7 +124,7 @@ def score_item(item: L0Item, entity_id: str, uc: UseCase, matcher: NameMatcher) 
                      "Claimed role of the disease: study_population."]
         lines.append(f"Claim as written: {item.claim}")
         prompt = judge_text(entity_id, lines, "cited abstracts", sentences)
-        j = chat_json(prompt, judge_system(uc), Judgement, role="judge")
+        j = chat_json(prompt, judge_system(uc), Judgement, role="judge", session=session)
         c.verdict, c.reason = j.verdict, j.reason
     return c
 
@@ -132,8 +132,9 @@ def score_item(item: L0Item, entity_id: str, uc: UseCase, matcher: NameMatcher) 
 def run_l0(entity: Entity, uc: UseCase, root: Path, log: Callable[[str], None] | None = None) -> L0Result:
     matcher = NameMatcher.of(entity, uc)
     prompt = f"{uc.entity.upper()}: {entity.entity_id}\nAlso known as: {', '.join(matcher.names[1:6]) or '-'}"
-    answer = chat_json(prompt, l0_system(uc), L0Answer, role="agent")
-    claims = [score_item(item, entity.entity_id, uc, matcher) for item in answer.items[:6]]
+    session = "l0-" + re.sub(r"[^A-Za-z0-9]+", "-", entity.entity_id).strip("-")[:40]
+    answer = chat_json(prompt, l0_system(uc), L0Answer, role="agent", session=session)
+    claims = [score_item(item, entity.entity_id, uc, matcher, session) for item in answer.items[:6]]
     result = L0Result(entity_id=entity.entity_id, usecase=uc.name, model=model_for("agent"), claims=claims,
                       created=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     path = root / "baselines" / "l0.jsonl"

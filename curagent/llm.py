@@ -5,6 +5,9 @@ Both are cached by model and full input, so a finished run can be replayed witho
 
 `role="judge"` uses each `JUDGE_*` value when it is non-empty, and otherwise the matching `LLM_*` value.
 A cached reply does not need an API key.
+
+`session` names the conversation for endpoints that route by it, such as OpenCode Go, which refuses a
+request without the header. It is not part of the cache key, so two runs share a stored reply.
 """
 
 from __future__ import annotations
@@ -40,6 +43,7 @@ def chat_json(
     role: str = "agent",
     use_cache: bool = True,
     on_usage: Callable[[dict, bool], None] | None = None,
+    session: str = "",
 ) -> BaseModel:
     """Return one validated object. JSON mode first, then one plain retry.
 
@@ -64,12 +68,12 @@ def chat_json(
         {"role": "user", "content": prompt},
     ]
     try:
-        content = _post(url, key, model_name, messages, True, usage)
+        content = _post(url, key, model_name, messages, True, usage, session)
         parsed = model.model_validate(_parse_json(content))
     except LLMError as exc:
         if str(exc) != "endpoint has no JSON mode":
             raise
-        content = _post(url, key, model_name, messages, False, usage)
+        content = _post(url, key, model_name, messages, False, usage, session)
         parsed = model.model_validate(_parse_json(content))
     except ValueError:
         retry = messages + [
@@ -78,7 +82,7 @@ def chat_json(
                 "content": "The last reply was not valid JSON. Return one JSON object and nothing else.",
             }
         ]
-        content = _post(url, key, model_name, retry, False, usage)
+        content = _post(url, key, model_name, retry, False, usage, session)
         parsed = model.model_validate(_parse_json(content))
     atomic_write(usage_path, json.dumps(usage))
     atomic_write(path, parsed.model_dump_json())
@@ -87,7 +91,8 @@ def chat_json(
     return parsed
 
 
-def chat_tools(messages: list[dict], tools: list[dict], role: str = "agent", use_cache: bool = True) -> dict:
+def chat_tools(messages: list[dict], tools: list[dict], role: str = "agent", use_cache: bool = True,
+               session: str = "") -> dict:
     """One step of the agent loop: `content`, `tool_calls`, `usage`, and `cached`.
 
     Plain dicts, so the step goes back into `messages` without provider-specific fields.
@@ -105,7 +110,7 @@ def chat_tools(messages: list[dict], tools: list[dict], role: str = "agent", use
     payload: dict = {"model": model_name, "temperature": 0, "messages": messages}
     if tools:
         payload.update({"tools": tools, "tool_choice": "auto"})
-    body = _send(url, key, payload)
+    body = _send(url, key, payload, session)
     message = _message(body)
     step = {
         "content": message.get("content") or "",
@@ -233,11 +238,12 @@ def _usage(body: dict) -> dict:
     return {name: int(usage.get(name) or 0) for name in ("prompt_tokens", "completion_tokens")}
 
 
-def _post(url: str, key: str, model_name: str, messages: list[dict], json_mode: bool, usage: dict) -> str:
+def _post(url: str, key: str, model_name: str, messages: list[dict], json_mode: bool, usage: dict,
+          session: str = "") -> str:
     payload: dict = {"model": model_name, "temperature": 0, "messages": messages}
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
-    body = _send(url, key, payload)
+    body = _send(url, key, payload, session)
     for name, count in _usage(body).items():
         usage[name] += count
     content = _message(body).get("content")
@@ -246,8 +252,10 @@ def _post(url: str, key: str, model_name: str, messages: list[dict], json_mode: 
     return content
 
 
-def _send(url: str, key: str, payload: dict) -> dict:
+def _send(url: str, key: str, payload: dict, session: str = "") -> dict:
     headers = {"Authorization": f"Bearer {key}", "User-Agent": "curagent"}
+    if session:
+        headers["x-opencode-session"] = f"ses_{session}"
     for attempt in range(LLM_ATTEMPTS):
         last = attempt + 1 == LLM_ATTEMPTS
         try:
