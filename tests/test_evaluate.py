@@ -142,13 +142,14 @@ def _disease(entity, run_id, name, role, suffix):
     )
 
 
-def _run(entity, mode="agent", steps=None):
+def _run(entity, mode="agent", steps=None, **extra):
     return {
         "run_id": f"run-{mode}-{entity}",
         "mode": mode,
         "entity_id": entity,
         "tokens": {"prompt_tokens": 100, "completion_tokens": 20},
         "steps": steps or [],
+        **extra,
     }
 
 
@@ -288,16 +289,16 @@ def test_score_covers_every_status(monkeypatch, tmp_path):
     markdown = write_metrics(root)
 
     assert _row(markdown, "A agent") == (
-        "| A agent | 80% (4/5) | 50% (3/6) | 60% (3/5) | 50% (1/2) | 86% (6/7) | 2 | 0.7 | 0.3 | 120 | 0.0001 |"
+        "| A agent | 80% (4/5) | 50% (3/6) | 60% (3/5) | 50% (1/2) | 86% (6/7) | 2 | 0.7 | 0.3 | — | 120 | 0.0001 |"
     )
     assert _row(markdown, "L1 pipeline") == (
-        "| L1 pipeline | — | — | — | — | — | — | — | — | — | — |"
+        "| L1 pipeline | — | — | — | — | — | — | — | — | — | — | — |"
     )
     assert _row(markdown, "L0 plain LLM") == (
-        "| L0 plain LLM | 100% (2/2) | 50% (1/2) | 50% (1/2) | 50% (1/2) | 100% (1/1) | — | — | — | — | — |"
+        "| L0 plain LLM | 100% (2/2) | 50% (1/2) | 50% (1/2) | 50% (1/2) | 100% (1/1) | — | — | — | — | — | — |"
     )
     assert _row(markdown, "M manual") == (
-        "| M manual | 50% (1/2) | 50% (1/2) | 100% (1/1) | — | — | — | 12.0 | 6.0 | — | — |"
+        "| M manual | 50% (1/2) | 50% (1/2) | 100% (1/1) | — | — | — | 12.0 | 6.0 | — | — | — |"
     )
     assert "Before corroboration: 0% (0/6). After: 17% (1/6)." in markdown
     assert "Check 1 accepted 10 findings and rejected 1" in markdown
@@ -360,3 +361,31 @@ def test_cli_writes_the_eval_set_and_refuses_unknown_ids(tmp_path, capsys):
     captured = capsys.readouterr()
     assert "no-such-tracer" in captured.err
     assert "wrote 1 entity" in captured.out
+
+
+def test_only_the_newest_completed_run_counts(tmp_path):
+    from curagent.evaluate import GoldEntity
+
+    root = tmp_path / "tracers"
+    gold = [GoldEntity("E1", "peptide", ["Q1"], []), GoldEntity("E2", "peptide", ["Q1"], [])]
+    runs = [
+        _run("E1", run_id="1", status="finished", seconds=600),
+        _run("E1", run_id="2", status="finished", seconds=120),
+        _run("E1", run_id="3", status="failed", seconds=5),
+        _run("E2", run_id="4", status="failed", seconds=5),
+    ]
+    findings = [_target("E1", "1", "Q9", "PMC1"), _target("E1", "2", "Q1", "PMC2"), _target("E1", "3", "Q8", "PMC3")]
+    _plant(root, gold, findings, runs, {}, [])
+    markdown = write_metrics(root)
+    assert "| E1 | Q1 | correct | Q1 |" in markdown and "| E2 | Q1 | not run | — |" in markdown
+    assert _row(markdown, "A agent").split(" | ")[-3:-1] == ["2.0", "120"]
+    assert "No completed run, so not counted: E2 (agent)" in markdown
+    assert "no run trace" not in markdown
+
+
+def test_a_replayed_run_has_no_run_time(tmp_path):
+    from curagent.evaluate import GoldEntity
+
+    root = tmp_path / "tracers"
+    _plant(root, [GoldEntity("E1", "peptide", ["Q1"], [])], [], [_run("E1", status="finished", seconds=2, llm_cached=9)], {}, [])
+    assert _row(write_metrics(root), "A agent").split(" | ")[-3] == "—"
