@@ -113,26 +113,30 @@ def lookup_uniprot(name: str, organism: str = "human", limit: int = 5) -> list[P
     return out[:limit]
 
 
-def _mondo_search(name: str) -> list[DiseaseCandidate]:
-    data = _get_json(OLS, {"q": _clean(name), "ontology": "mondo", "rows": 30, "queryFields": "label,synonym",
-                               "fieldList": "obo_id,label,synonym"})
-    out = []
-    for d in data.get("response", {}).get("docs", []):
-        if not str(d.get("obo_id", "")).startswith("MONDO:"):
-            continue
-        out.append(DiseaseCandidate(mondo=d["obo_id"], label=d.get("label", ""), synonyms=d.get("synonym") or []))
-    return out
+def _mondo_search(name: str, exact: bool = False) -> list[DiseaseCandidate]:
+    """OLS4 hits. `exact` matches a whole label or synonym. The broad search misses general terms behind subtypes."""
+    q = _clean(name)
+    singular = re.sub(r"(?<=[a-rt-z])s$", "", q.replace("tumour", "tumor"))
+    params = {"ontology": "mondo", "rows": 30, "queryFields": "label,synonym", "fieldList": "obo_id,label,synonym"}
+    found: dict[str, DiseaseCandidate] = {}
+    for query in dict.fromkeys([q, singular]) if exact else [q]:
+        data = _get_json(OLS, {"q": query, **params, **({"exact": "true"} if exact else {})})
+        for d in data.get("response", {}).get("docs", []):
+            mondo, label = str(d.get("obo_id", "")), d.get("label", "")
+            if mondo.startswith("MONDO:") and "non-human animal" not in label:
+                found.setdefault(mondo, DiseaseCandidate(mondo=mondo, label=label, synonyms=d.get("synonym") or []))
+    return list(found.values())
 
 
 def lookup_mondo(name: str, limit: int = 5) -> list[DiseaseCandidate]:
     """Exact label, then exact synonym first; hereditary/susceptibility entries last unless asked for."""
     q = _clean(name)
-    out = _mondo_search(name)
-    key = q.lower()
+    out = list({c.mondo: c for c in _mondo_search(name, exact=True) + _mondo_search(name)}.values())
+    key = name_key(q)
     genetic = re.compile(r"susceptibility|familial|hereditary|syndrome")
 
     def rank(c: DiseaseCandidate) -> tuple:
-        return (c.label.lower() != key, key not in {s.lower() for s in c.synonyms},
+        return (name_key(c.label) != key, key not in {name_key(s) for s in c.synonyms},
                 bool(genetic.search(c.label.lower())) and not genetic.search(key),
                 -round(similarity(q, [c.label] + c.synonyms), 1))
 
@@ -148,12 +152,14 @@ def name_key(name: str) -> str:
 
 def exact_mondo(name: str) -> DiseaseCandidate | None:
     """The one term with this label, or the one term with this synonym. Similar names do not count."""
+    name = re.sub(r"\s*\([A-Za-z]*[A-Z][A-Za-z]*\)$", "", name)  # "Multiple myeloma (MM)"
     key = name_key(name)
-    found = _mondo_search(name)
-    for matches in (
-        [c for c in found if name_key(c.label) == key],
-        [c for c in found if key in {name_key(s) for s in c.synonyms}],
-    ):
-        if matches:
-            return matches[0] if len({c.mondo for c in matches}) == 1 else None
+    for exact in (True, False):
+        found = _mondo_search(name, exact)
+        for matches in (
+            [c for c in found if name_key(c.label) == key],
+            [c for c in found if key in {name_key(s) for s in c.synonyms}],
+        ):
+            if matches:
+                return matches[0] if len(matches) == 1 else None
     return None

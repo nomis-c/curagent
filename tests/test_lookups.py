@@ -81,3 +81,40 @@ def test_a_curly_apostrophe_finds_the_same_disease(cfg, monkeypatch):
     seen = _serve(cfg, monkeypatch, lambda request: _terms(*docs))
     assert lookup_mondo("Alzheimer’s disease")[0].mondo == "MONDO:1"
     assert seen[0].url.params["q"] == "Alzheimer's disease"
+
+
+def _ols(*docs):
+    """Like the real service: an exact query matches a whole label or synonym, a broad one any word, by its own order."""
+
+    def reply(request):
+        query = request.url.params["q"].lower()
+        if request.url.params.get("exact") == "true":
+            return _terms(*[d for d in docs if query in [d[1].lower(), *(s.lower() for s in d[2])]])
+        return _terms(*[d for d in docs if set(query.rstrip("s").split()) & set(d[1].lower().split())][:1])
+
+    return reply
+
+
+NEN = ("MONDO:1", "neuroendocrine neoplasm", ["neuroendocrine tumor"])
+GUT = ("MONDO:2", "gut neuroendocrine tumor", [])
+MYELOMA = ("MONDO:3", "plasma cell myeloma", ["multiple myeloma"])
+DOG = ("MONDO:4", "plasma cell myeloma, non-human animal", ["multiple myeloma"])
+
+
+@pytest.mark.parametrize("name", ["neuroendocrine tumor", "Neuroendocrine tumors", "neuroendocrine tumours"])
+def test_the_general_term_comes_before_a_subtype(cfg, monkeypatch, name):
+    _serve(cfg, monkeypatch, _ols(GUT, NEN))
+    assert [item.mondo for item in lookup_mondo(name)] == ["MONDO:1", "MONDO:2"]
+    assert exact_mondo(name).mondo == "MONDO:1"
+
+
+def test_animal_diseases_are_left_out(cfg, monkeypatch):
+    _serve(cfg, monkeypatch, _ols(DOG, MYELOMA))
+    assert exact_mondo("Multiple myeloma").mondo == "MONDO:3"
+    assert [item.mondo for item in lookup_mondo("multiple myeloma")] == ["MONDO:3"]
+
+
+def test_an_abbreviation_in_brackets_is_not_part_of_the_name(cfg, monkeypatch):
+    _serve(cfg, monkeypatch, _ols(MYELOMA))
+    assert exact_mondo("Multiple myeloma (MM)").mondo == "MONDO:3"
+    assert exact_mondo("Multiple myeloma (in remission)") is None
