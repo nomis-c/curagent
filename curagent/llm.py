@@ -1,4 +1,7 @@
-"""OpenAI-compatible JSON calls. Settings are read at call time from the environment, then `.env`.
+"""OpenAI-compatible calls. Settings are read at call time from the environment, then `.env`.
+
+`chat_json` returns one validated object. `chat_tools` returns one step of the agent loop.
+Both are cached by model and full input, so a finished run can be replayed without a key.
 
 `role="judge"` uses each `JUDGE_*` value when it is non-empty, and otherwise the matching `LLM_*` value.
 A cached reply does not need an API key.
@@ -10,6 +13,8 @@ import hashlib
 import json
 import os
 import re
+import time
+from collections.abc import Callable
 from pathlib import Path
 
 import httpx
@@ -19,6 +24,8 @@ from curagent.config import config
 from curagent.files import atomic_write, repo_root
 
 LLM_TIMEOUT = 180.0
+LLM_ATTEMPTS = 4
+_VARIABLE = re.compile(r"^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$")
 _JSON_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 
 
@@ -26,34 +33,43 @@ class LLMError(RuntimeError):
     """A model call failed. The message never includes the API key."""
 
 
-def chat_json(prompt: str, system: str, model: type[BaseModel], role: str = "agent") -> BaseModel:
-    """Return one validated object. JSON mode first, then one plain retry."""
+def chat_json(
+    prompt: str,
+    system: str,
+    model: type[BaseModel],
+    role: str = "agent",
+    use_cache: bool = True,
+    on_usage: Callable[[dict, bool], None] | None = None,
+) -> BaseModel:
+    """Return one validated object. JSON mode first, then one plain retry.
 
-    model_name = _setting(role, "MODEL")
-    if not model_name:
-        raise LLMError("Set LLM_MODEL in .env before a model call.")
+    `on_usage` receives the token counts and whether the reply came from the cache.
+    """
+
+    model_name = model_for(role)
     schema = json.dumps(model.model_json_schema(), sort_keys=True)
     full_system = system.rstrip() + "\n\nReply with one JSON object matching this schema:\n" + schema
     path = _cache_path(model_name, full_system, prompt)
-    cached = _read_cache(path, model)
+    usage_path = path.with_suffix(".usage")
+    cached = _read_cache(path, model) if use_cache else None
     if cached is not None:
+        if on_usage is not None:
+            on_usage(_read_usage(usage_path), True)
         return cached
 
-    key = _setting(role, "API_KEY")
-    if not key:
-        raise LLMError("Set LLM_API_KEY in .env before a new model call. A cached reply does not need a key.")
-    url = _endpoint(_setting(role, "BASE_URL") or "https://api.x.ai/v1")
+    url, key = _connection(role)
+    usage = {"prompt_tokens": 0, "completion_tokens": 0}
     messages = [
         {"role": "system", "content": full_system},
         {"role": "user", "content": prompt},
     ]
     try:
-        content = _post(url, key, model_name, messages, json_mode=True)
+        content = _post(url, key, model_name, messages, True, usage)
         parsed = model.model_validate(_parse_json(content))
     except LLMError as exc:
         if str(exc) != "endpoint has no JSON mode":
             raise
-        content = _post(url, key, model_name, messages, json_mode=False)
+        content = _post(url, key, model_name, messages, False, usage)
         parsed = model.model_validate(_parse_json(content))
     except ValueError:
         retry = messages + [
@@ -62,10 +78,77 @@ def chat_json(prompt: str, system: str, model: type[BaseModel], role: str = "age
                 "content": "The last reply was not valid JSON. Return one JSON object and nothing else.",
             }
         ]
-        content = _post(url, key, model_name, retry, json_mode=False)
+        content = _post(url, key, model_name, retry, False, usage)
         parsed = model.model_validate(_parse_json(content))
+    atomic_write(usage_path, json.dumps(usage))
     atomic_write(path, parsed.model_dump_json())
+    if on_usage is not None:
+        on_usage(usage, False)
     return parsed
+
+
+def chat_tools(messages: list[dict], tools: list[dict], role: str = "agent", use_cache: bool = True) -> dict:
+    """One step of the agent loop: `content`, `tool_calls`, `usage`, and `cached`.
+
+    Plain dicts, so the step goes back into `messages` without provider-specific fields.
+    """
+
+    model_name = model_for(role)
+    raw = json.dumps([model_name, messages, tools], sort_keys=True)
+    path = config.data_dir / "cache" / "llm" / "agent" / f"{hashlib.sha1(raw.encode()).hexdigest()}.json"
+    if use_cache and path.is_file():
+        try:
+            return {**json.loads(path.read_text(encoding="utf-8")), "cached": True}
+        except (OSError, ValueError):
+            pass
+    url, key = _connection(role)
+    payload: dict = {"model": model_name, "temperature": 0, "messages": messages}
+    if tools:
+        payload.update({"tools": tools, "tool_choice": "auto"})
+    body = _send(url, key, payload)
+    message = _message(body)
+    step = {
+        "content": message.get("content") or "",
+        "tool_calls": [
+            {
+                "id": call["id"],
+                "name": call["function"]["name"],
+                "arguments": call["function"].get("arguments") or "{}",
+            }
+            for call in message.get("tool_calls") or []
+        ],
+        "usage": _usage(body),
+    }
+    atomic_write(path, json.dumps(step))
+    return {**step, "cached": False}
+
+
+def assistant_message(step: dict) -> dict:
+    """A `chat_tools` step as an assistant message for the conversation."""
+
+    message: dict = {"role": "assistant", "content": step["content"] or ""}
+    if step["tool_calls"]:
+        message["tool_calls"] = [
+            {"id": call["id"], "type": "function", "function": {"name": call["name"], "arguments": call["arguments"]}}
+            for call in step["tool_calls"]
+        ]
+    return message
+
+
+def model_for(role: str = "agent") -> str:
+    """The configured model name. Enough to read the cache."""
+
+    name = _setting(role, "MODEL")
+    if not name:
+        raise LLMError("Set LLM_MODEL in .env before a model call.")
+    return name
+
+
+def _connection(role: str) -> tuple[str, str]:
+    key = _setting(role, "API_KEY")
+    if not key:
+        raise LLMError("Set LLM_API_KEY in .env before a new model call. A cached reply does not need a key.")
+    return _endpoint(_setting(role, "BASE_URL") or "https://api.x.ai/v1"), key
 
 
 def _setting(role: str, name: str) -> str:
@@ -101,6 +184,10 @@ def _dotenv() -> dict[str, str]:
         value = value.strip()
         if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
             value = value[1:-1]
+        reference = _VARIABLE.match(value)
+        if reference:
+            # `LLM_API_KEY=${DEEPSEEK_API_KEY}` keeps the key itself out of the file.
+            value = os.environ.get(reference.group(1), "")
         if key:
             found[key] = value
     return found
@@ -134,17 +221,47 @@ def _read_cache(path: Path, model: type[BaseModel]) -> BaseModel | None:
         return None
 
 
-def _post(url: str, key: str, model_name: str, messages: list[dict], json_mode: bool) -> str:
+def _read_usage(path: Path) -> dict:
+    try:
+        return _usage({"usage": json.loads(path.read_text(encoding="utf-8"))})
+    except (OSError, ValueError):
+        return _usage({})
+
+
+def _usage(body: dict) -> dict:
+    usage = body.get("usage") or {}
+    return {name: int(usage.get(name) or 0) for name in ("prompt_tokens", "completion_tokens")}
+
+
+def _post(url: str, key: str, model_name: str, messages: list[dict], json_mode: bool, usage: dict) -> str:
     payload: dict = {"model": model_name, "temperature": 0, "messages": messages}
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
+    body = _send(url, key, payload)
+    for name, count in _usage(body).items():
+        usage[name] += count
+    content = _message(body).get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise LLMError("LLM response had no message content")
+    return content
+
+
+def _send(url: str, key: str, payload: dict) -> dict:
     headers = {"Authorization": f"Bearer {key}", "User-Agent": "curagent"}
-    try:
-        with httpx.Client(timeout=LLM_TIMEOUT, transport=config.HTTP_TRANSPORT) as client:
-            response = client.post(url, headers=headers, json=payload)
-    except httpx.TransportError as exc:
-        raise LLMError(f"LLM request failed: {exc.__class__.__name__}") from exc
-    if response.status_code == 400 and json_mode:
+    for attempt in range(LLM_ATTEMPTS):
+        last = attempt + 1 == LLM_ATTEMPTS
+        try:
+            with httpx.Client(timeout=LLM_TIMEOUT, transport=config.HTTP_TRANSPORT) as client:
+                response = client.post(url, headers=headers, json=payload)
+        except httpx.TransportError as exc:
+            if last:
+                raise LLMError(f"LLM request failed: {exc.__class__.__name__}") from exc
+        else:
+            if last or not (response.status_code == 429 or response.status_code >= 500):
+                break
+        # Several tracers run at once, so a rate limit needs a longer pause than a paper download.
+        time.sleep(4 * config.HTTP_BACKOFF_S * 2**attempt)
+    if response.status_code == 400 and "response_format" in payload:
         raise LLMError("endpoint has no JSON mode")
     if response.status_code == 401:
         raise LLMError("The API rejected the key (HTTP 401). Check LLM_API_KEY in .env.")
@@ -154,13 +271,19 @@ def _post(url: str, key: str, model_name: str, messages: list[dict], json_mode: 
         body = response.json()
     except json.JSONDecodeError as exc:
         raise LLMError("LLM response was not JSON") from exc
+    if not isinstance(body, dict):
+        raise LLMError("LLM response was not JSON")
+    return body
+
+
+def _message(body: dict) -> dict:
     try:
-        content = body["choices"][0]["message"]["content"]
+        message = body["choices"][0]["message"]
     except (KeyError, IndexError, TypeError) as exc:
         raise LLMError("LLM response had no message content") from exc
-    if not isinstance(content, str) or not content.strip():
+    if not isinstance(message, dict):
         raise LLMError("LLM response had no message content")
-    return content
+    return message
 
 
 def _parse_json(content: str) -> dict:
