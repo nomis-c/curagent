@@ -43,7 +43,7 @@ Coverage, hit rate, and precision use only tracers that the approach ran on and 
 | Traps | Findings recorded with a role that fills no cell: biomarker, target of another tracer, comparison, background |
 | Person min / correct cell, Person min / entity | Review time for A and L1, working time for M |
 | Run min / entity | Mean run time. Runs that used stored model replies are left out |
-| Tokens / entity, EUR / entity | Tokens of the counting runs. EUR needs `CURAGENT_PRICE_IN` and `CURAGENT_PRICE_OUT` |
+| Tokens / entity, EUR / entity | Tokens of the counting runs, without the judge. EUR needs `CURAGENT_PRICE_IN` and `CURAGENT_PRICE_OUT` |
 
 Every ratio is printed with its counts, for example `78% (7/9)`. With a handful of tracers one finding moves a rate by several points, so read the counts.
 

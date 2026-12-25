@@ -22,6 +22,7 @@ from curagent.config import config
 from curagent.entities import row_id
 from curagent.files import atomic_write
 from curagent.http import HTTPError
+from curagent.literature import search_papers
 from curagent.lookups import exact_mondo, lookup_mondo, name_key, protein_by_accession
 from curagent.schema import NO_TARGET, FindingRecord, Paper
 from curagent.store import load_findings, load_runs, newest_runs, paper_url
@@ -290,6 +291,9 @@ class _Builder:
             label = support[0].disease_label or support[0].finding.disease_name or ""
             self.put([row], DISEASE, label[:1].upper() + label[1:], support)
             self.put([row], DISEASE_ID, mondo, support)
+            if all(_doubtful_id(record) for record in support) and DISEASE_ID in self.fieldnames:
+                written = support[0].finding.disease_name
+                self.check(entity_id, DISEASE_ID, "", f"{mondo} {label}", f"the paper says '{written}', check the ID", support[0])
             years = [year for year in (_year(r.pmcid) for r in support) if year]
             if years:
                 self.put([row], YEAR, str(min(years)), support)
@@ -388,6 +392,14 @@ def _source(record: FindingRecord) -> dict[str, str]:
     }
 
 
+def _doubtful_id(record: FindingRecord) -> bool:
+    """Check 1 did not find the MONDO name in the sentences, and it is not just another spelling."""
+
+    names = {name_key(name) for name in (record.disease_label, *record.disease_synonyms)}
+    warned = any("check the mapping" in warning for warning in record.warnings)
+    return warned and name_key(record.finding.disease_name or "") not in names
+
+
 def _protein(record: FindingRecord) -> str:
     return f"{record.finding.uniprot} ({record.gene or record.finding.target_name})"
 
@@ -402,6 +414,10 @@ def _combine(values: list[str]) -> str:
 
 def _year(pmcid: str) -> int | None:
     path = config.papers_dir / f"{pmcid}.json"
-    if not path.is_file():
+    year = Paper.model_validate_json(path.read_text(encoding="utf-8")).year if path.is_file() else None
+    if year:
+        return year
+    try:  # many full-text files have no year, the search record has it
+        return next((hit.year for hit in search_papers(f"PMCID:{pmcid}", 1) if hit.pmcid == pmcid), None)
+    except HTTPError:
         return None
-    return Paper.model_validate_json(path.read_text(encoding="utf-8")).year
