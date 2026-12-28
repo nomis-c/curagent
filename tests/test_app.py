@@ -50,7 +50,11 @@ def _reviewed(tmp_path):
         return {row["Tracer_ID"]: row["Target protein_ID"] for row in csv.DictReader(handle)}
 
 
-def test_one_click_fills_the_reviewed_table(screen):
+def _update_tables(app):
+    return next(button for button in app.button if button.label == "Update tables").click().run()
+
+
+def test_a_click_saves_the_decision_and_update_tables_writes_it(screen):
     app = AppTest.from_file(APP, default_timeout=30).run()
     assert not app.exception
     assert [tab.label for tab in app.tabs] == ["Table", "Review", "Compare", "Runs"]
@@ -58,9 +62,15 @@ def test_one_click_fills_the_reviewed_table(screen):
     assert not app.exception
     records = {r.id: r for r in load_findings(screen / "tracers" / "findings.jsonl")}
     assert records["1-a:Q04609"].review == "accepted" and records["2-p:P00001"].review == "pending"
+    assert not (screen / "result").exists()  # the decision alone writes no table, the sidebar says so
+    assert any("do not contain the latest changes" in item.value for item in app.warning)
+
+    _update_tables(app)
+    assert not app.exception and not any("latest changes" in item.value for item in app.warning)
     assert _reviewed(screen) == {"T1": "Q04609", "T2": ""}
 
     app.button(key="reject-2-p:P00001").click().run()
+    _update_tables(app)
     assert _reviewed(screen) == {"T1": "Q04609", "T2": ""}
     pipeline = (screen / "result" / "pipeline_unreviewed" / "radiopharm_tracers.csv").read_text(encoding="utf-8")
     assert "P00001" not in pipeline
@@ -79,6 +89,7 @@ def test_an_open_table_file_is_reported_and_the_decision_is_kept(screen, monkeyp
     monkeypatch.setattr(table_module, "atomic_write", locked)
     app = AppTest.from_file(APP, default_timeout=30).run()
     app.button(key="accept-1-a:Q04609").click().run()
+    _update_tables(app)
     assert not app.exception and any("open in Excel" in item.value for item in app.error)
     assert load_findings(screen / "tracers" / "findings.jsonl")[0].review == "accepted"
 
