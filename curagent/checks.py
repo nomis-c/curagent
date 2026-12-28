@@ -34,6 +34,17 @@ class Context:
     recorded: set = field(default_factory=set)                          # duplicate guard
 
 
+def protein_names(cand: ProteinCandidate, uc: UseCase) -> list[str]:
+    """Every name that stands for this entry: UniProt's own, plus what papers call this gene."""
+    names = [n for n in cand.names if len(n) >= 2]
+    return names + [n for n in uc.protein_aliases.get(cand.gene.upper(), ()) if n not in names]
+
+
+def names_this_protein(text: str, cand: ProteinCandidate, uc: UseCase) -> bool:
+    """Does `text` name this protein? Used by check 1 and when a route picks one of several candidates."""
+    return bool(terms_regex(protein_names(cand, uc)).search(text))
+
+
 @dataclass
 class CheckOutcome:
     errors: list[str]
@@ -121,18 +132,18 @@ def check_finding(f: Finding, ctx: Context) -> CheckOutcome:
             errors.append(f"The cited sentences do not name the {who} ({', '.join(matcher.names[:4])} ...). "
                           "Cite a span that names it, or extend the span to the sentence that does.")
 
-    # rule 4: the span names the target, as UniProt knows it, outside the entity's own name
+    # rule 4: the span names the target, as UniProt or the papers know it, outside the entity's own name
     # ("68Ga-PSMA-HBED-CC PET was performed" names the tracer, not its target PSMA)
     if f.kind == "target" and f.relation != NO_TARGET and f.uniprot in ctx.proteins:
         cand = ctx.proteins[f.uniprot]
-        names = [n for n in cand.names if len(n) >= 2]
+        names = protein_names(cand, uc)
         names += [sf for sf, lf in paper.abbreviations.items() if terms_regex(names).fullmatch(lf.strip())]
         if not terms_regex(names).search(matcher.pattern.sub(" ", text)):
-            errors.append(f"The cited sentences do not name {cand.gene or f.uniprot} by any of its UniProt names "
-                          f"({', '.join(cand.names[:6])}) outside the {who}'s own name. Wrong protein, or wrong "
+            errors.append(f"The cited sentences do not name {cand.gene or f.uniprot} by any of its names "
+                          f"({', '.join(names[:6])}) outside the {who}'s own name. Wrong protein, or wrong "
                           "sentences?")
         if f.target_name and not terms_regex(names).search(f.target_name):
-            warnings.append(f"target_name '{f.target_name}' is not a UniProt name of {cand.gene or f.uniprot}.")
+            warnings.append(f"target_name '{f.target_name}' is not a known name of {cand.gene or f.uniprot}.")
 
     # rule 6: disease named in the same span as the entity
     if f.kind == "disease" and f.mondo in ctx.diseases:

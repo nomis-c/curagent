@@ -10,11 +10,13 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from curagent.checks import names_this_protein
 from curagent.literature import find_sentences
 from curagent.llm import chat_json
 from curagent.names import NameMatcher
 from curagent.run import MAX_SENTENCES, Run, judge_records
-from curagent.schema import NO_TARGET, Entity, Paper, Sentence
+from curagent.names import terms_regex
+from curagent.schema import NO_TARGET, DiseaseCandidate, Entity, Paper, ProteinCandidate, Sentence
 from curagent.usecase import UseCase
 
 N_PAPERS = 5
@@ -130,8 +132,28 @@ def _full_name(name: str, paper: Paper) -> str:
     return paper.abbreviations.get(name) or re.sub(r"\s*\([^()]*\)$", "", name)
 
 
+def _pick_protein(run: Run, candidates: list[dict], name: str) -> dict | None:
+    """The first candidate this name really belongs to. UniProt ranks "CD3" above POLR1G (synonym CD3EAP)
+    and "AMPAR" above a calcium-channel subunit; taking hit one would write that ID into the table."""
+    for candidate in candidates:
+        cand = ProteinCandidate.model_validate(candidate)
+        if names_this_protein(name, cand, run.uc):
+            return candidate
+    return None
+
+
+def _pick_disease(candidates: list[dict], name: str) -> dict | None:
+    """The first term that really carries this name, else the best-ranked one. OLS puts "adult Refsum
+    disease" above the respiratory syndrome for "ARDS"; only the second one has that synonym."""
+    for candidate in candidates:
+        cand = DiseaseCandidate.model_validate(candidate)
+        if terms_regex([cand.label] + list(cand.synonyms)).search(name):
+            return candidate
+    return candidates[0] if candidates else None
+
+
 def _record(run: Run, item: Extracted, paper: Paper) -> None:
-    """Look the name up, take the first candidate, and hand the finding to check 1."""
+    """Look the name up, take the candidate the name belongs to, and hand the finding to check 1."""
     name = (item.name or "").strip()
     query = _full_name(name, paper)
     # The model often drops the paper from an ID ("s0003"). There is only one paper it can mean.
@@ -140,15 +162,18 @@ def _record(run: Run, item: Extracted, paper: Paper) -> None:
                "species": item.species}
     if item.kind == "disease":
         found = run.call("lookup_mondo", {"name": query}).get("candidates", []) if name else []
-        if not found:
+        chosen = _pick_disease(found, query) or _pick_disease(found, name)
+        if chosen is None:
             return
-        finding.update(disease_name=name, mondo=found[0]["mondo"], disease_role=item.role)
+        finding.update(disease_name=name, mondo=chosen["mondo"], disease_role=item.role)
     else:
         finding["relation"] = item.relation
         if item.relation != NO_TARGET:
             found = run.call("lookup_uniprot", {"name": query}).get("candidates", []) if name else []
-            if not found:
+            chosen = _pick_protein(run, found, query) or _pick_protein(run, found, name)
+            if chosen is None:
+                run.log(f"target {name}: no candidate of {len(found)} is called that, dropped")
                 return
-            finding.update(target_name=name, uniprot=found[0]["uniprot"], protein_role=item.role)
+            finding.update(target_name=name, uniprot=chosen["uniprot"], protein_role=item.role)
     result = run.call("record_finding", finding)
     run.log(f"{item.kind} {name or item.relation}: {result['status'] if 'status' in result else result}")

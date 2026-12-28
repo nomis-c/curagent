@@ -6,7 +6,7 @@ and a new `Finding` field.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -24,6 +24,9 @@ class UseCase:
     target_search: tuple[str, ...] = ("binding", "affinity", "target")  # words of the fixed Europe PMC query
     disease_search: tuple[str, ...] = ("patients", "diagnosis")
     generic_reference: str = r"\b(compound|drug|agent)s?\b"  # how a paper refers to it without its name
+    # Names papers use for a protein that UniProt does not list, per gene symbol: {"MAPT": ("tau",)}.
+    # Check 1 accepts them for THIS gene only, so a wrong ID stays rejected.
+    protein_aliases: dict[str, tuple[str, ...]] = field(default_factory=dict)
     core_name: Callable[[str], str | None] = lambda name: None  # "[68Ga]Ga-PSMA-11" -> "PSMA-11"
     extra_names: Callable[[str], list[str]] = lambda name: []  # more spellings: "89Zr-atezolizumab"
 

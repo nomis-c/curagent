@@ -45,6 +45,30 @@ def extra_names(tracer_id: str) -> list[str]:
     return [f"{m.group(1)}{m.group(2)}-{ab.group('name')}"] if ab else []
 
 
+# What papers call the protein, where UniProt has only the gene or the precursor. Each name belongs to one
+# gene: "\u03b1-synuclein" is SNCA, never SNCB, so a lookup that returns the wrong entry is still rejected.
+# A name for a whole family ("hexokinase", "glucose transporter") is deliberately absent: it does not say
+# which member the cell uses, and the table stores one ID.
+PROTEIN_ALIASES = {
+    "MAPT": ("tau",),
+    "APP": ("A\u03b2", "amyloid", "amyloid-\u03b2", "\u03b2-amyloid", "amyloid plaque", "amyloid plaques"),
+    "SNCA": ("\u03b1-synuclein", "\u03b1-syn"),
+    "CD8A": ("CD8",),
+    "CD8B": ("CD8",),
+    "CD3D": ("CD3",),
+    "CD3E": ("CD3",),
+    "CD3G": ("CD3",),
+    "GRIA1": ("AMPAR", "AMPA receptor"),
+    "GRIA2": ("AMPAR", "AMPA receptor"),
+    "GRIA3": ("AMPAR", "AMPA receptor"),
+    "GRIA4": ("AMPAR", "AMPA receptor"),
+    "ATP1A1": ("Na+/K+-ATPase", "Na+/K+ ATPase", "Na/K-ATPase", "sodium-potassium ATPase"),
+    "TFRC": ("transferrin receptor",),
+    "ASGR1": ("asialoglycoprotein receptor",),
+    "ABCB1": ("P-gp", "P-glycoprotein"),
+    "FOLH1": ("PSMA",),
+}
+
 AGENT_NOTES = """Search with the name without the nuclide too (e.g. "PSMA-11" for [68Ga]Ga-PSMA-11).
 Binding and uptake evidence sits mostly in results and methods; introductions and discussions name many
 other proteins and diseases.
@@ -82,4 +106,5 @@ USECASE = UseCase(
                       r"radiopharmaceutical)s?\b",
     core_name=core_name,
     extra_names=extra_names,
+    protein_aliases=PROTEIN_ALIASES,
 )

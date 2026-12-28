@@ -16,7 +16,7 @@ from curagent.checks import Context, check_finding, judge
 from curagent.files import atomic_write
 from curagent.http import HTTPError
 from curagent.literature import find_sentences, get_paper, outline, search_papers, sentence_range
-from curagent.llm import LLMError
+from curagent.llm import LLMError, model_for
 from curagent.lookups import lookup_mondo, lookup_uniprot
 from curagent.names import NameMatcher
 from curagent.schema import NO_TARGET, Entity, Finding, FindingRecord
@@ -237,12 +237,13 @@ def judge_records(records: list[FindingRecord], uc: UseCase, findings: Path, log
     judged = 0
     for record in records:
         try:
-            judgement = judge(record, uc)
+            model, judgement = model_for("judge"), judge(record, uc)
         except LLMError as exc:
             log(f"judge failed for {record.id}: {exc}")
             continue
         record.judgement = judgement
-        update_finding(findings, record.id, judgement=judgement)
+        record.judge_model = model
+        update_finding(findings, record.id, judgement=judgement, judge_model=model)
         log(f"judge {record.id}: {judgement.verdict} ({judgement.reason})")
         judged += 1
     return judged

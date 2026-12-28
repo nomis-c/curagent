@@ -123,7 +123,7 @@ def cmd_export(args) -> None:
 
 
 def cmd_judge(args) -> int:
-    judged, waiting = judge_open(get_usecase(args.usecase), _root(args), args.workers, print)
+    judged, waiting = judge_open(get_usecase(args.usecase), _root(args), args.workers, print, redo=args.redo)
     print(f"judged {judged} of {waiting} open findings")
     return 0 if judged == waiting else 1
 
@@ -195,6 +195,7 @@ def build_parser() -> argparse.ArgumentParser:
     table_option(one)
 
     one = command("judge", cmd_judge, "Judge findings that have no verdict yet, for example after a failed call.")
+    one.add_argument("--redo", action="store_true", help="also findings that another model judged, after a change of JUDGE_MODEL")
     one.add_argument("--workers", type=int, default=WORKERS)
 
     one = command("l0", cmd_l0, "Baseline: ask the plain model without tools and check the papers it cites.")

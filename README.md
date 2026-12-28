@@ -26,7 +26,7 @@ flowchart TD
   check1 --> check2["Check 2, second model: sees only the cited sentences"]
   check2 --> unreviewed["agent_unreviewed or pipeline_unreviewed"]
   unreviewed --> click["Accept or Reject"]
-  click --> reviewed["reviewed"]
+  click -->|Update tables| reviewed["reviewed"]
 ```
 
 Both modes use the same sources, lookups, checks and judge, so a difference in the result comes from the route. Values that are already in the table are never shown to a model and never changed.

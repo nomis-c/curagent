@@ -1,11 +1,11 @@
 """Review screen: `streamlit run app.py`
 
 Table    the result tables, only the rows with new values, with evidence and open questions
-Review   accept or reject a finding; a click also rewrites the reviewed table
+Review   accept or reject a finding, grouped by value; a click saves the decision, `Update tables` writes the tables
 Compare  agent, fixed pipeline and plain model next to each other
 Runs     every tool call of a run
 
-Reads findings.jsonl, runs/*.json and baselines/l0.jsonl of the use case. A decision writes review,
+Reads findings.jsonl, runs/*.json, baselines/l0.jsonl and pre_review.csv of the use case. A decision writes review,
 reviewed_at and review_seconds. A pause of more than 10 minutes counts as a break.
 """
 
@@ -20,15 +20,23 @@ from curagent.config import config
 from curagent.entities import load_entities
 from curagent.files import data_dir, usecase_dir, usecase_name
 from curagent.names import NameMatcher, terms_regex
-from curagent.schema import NO_TARGET, FindingRecord
-from curagent.store import load_findings, load_l0, load_runs, newest_runs, paper_url, review_gap_seconds, update_review
+from curagent.schema import NO_TARGET, Entity, FindingRecord
+from curagent.store import Run, load_findings, load_l0, load_runs, newest_runs, paper_url, review_gap_seconds, update_review
 from curagent.table import FILLED, REVIEWED, table_name, write_tables
 from curagent.usecases import USECASES
 
 # papers, cache, and queries are shared. input holds source tables. None of them is a use case.
 _SHARED_DIRS = {"cache", "input", "papers", "queries"}
 VERDICT = {"supported": "🟢", "partial": "🟡", "unsupported": "🔴"}
+STUDY = ["human", "animal", "in_vitro", "review"]
 REVIEW = {"accepted": "✅", "rejected": "❌", "pending": ""}
+PRE_REVIEW = {"clear": ("success", "clear"), "unsure": ("warning", "unsure"), "wrong": ("error", "probably wrong")}
+# Streamlit has one colour for all primary buttons. It adds the key of a button to the page as the class st-key-<key>.
+BUTTON_COLORS = "<style>" + "".join(
+    f"""
+[class*="st-key-{name}-"] button:enabled {{ background: {color}; border-color: {color}; color: #fff; }}
+[class*="st-key-{name}-"] button:enabled:is(:hover, :active) {{ background: {dark}; border-color: {dark}; color: #fff; }}
+""" for name, color, dark in (("accept", "#1a7f37", "#116329"), ("reject", "#cf222e", "#a40e26"))) + "</style>"
 TABLES = {
     "Agent, unreviewed": table_name("agent"),
     "Pipeline, unreviewed": table_name("pipeline"),
@@ -81,6 +89,36 @@ def describe(record: FindingRecord) -> str:
     return f"{(finding.relation or '').replace('_', ' ')} **{value_of(record)}** ({link}) · {finding.protein_role}"
 
 
+def value_key(record: FindingRecord) -> tuple[str, str, str]:
+    """Findings with the same key propose the same value for the same entity."""
+
+    finding = record.finding
+    if finding.kind == "disease":
+        return record.entity_id, "disease", finding.mondo or value_of(record)
+    return record.entity_id, "target", NO_TARGET if finding.relation == NO_TARGET else finding.uniprot or value_of(record)
+
+
+def is_missing(record: FindingRecord, entity: Entity | None) -> bool:
+    """The source table has no target, or no disease, for this entity yet."""
+
+    if entity is None:
+        return True
+    return not (entity.known_diseases if record.finding.kind == "disease" else entity.known_uniprot)
+
+
+def by_value(records: list[FindingRecord]) -> list[list[FindingRecord]]:
+    """One group per value, targets before diseases. The best evidence comes first in its group."""
+
+    def quality(record: FindingRecord) -> tuple[int, int, int]:
+        verdict = list(VERDICT).index(record.judgement.verdict) if record.judgement else len(VERDICT)
+        return verdict, len(record.warnings), STUDY.index(record.finding.study_type)
+
+    groups: dict[tuple[str, str, str], list[FindingRecord]] = {}
+    for record in sorted(records, key=quality):
+        groups.setdefault(value_key(record), []).append(record)
+    return sorted(groups.values(), key=lambda group: (group[0].finding.kind == "disease", value_of(group[0]).lower()))
+
+
 def badge(record: FindingRecord) -> str:
     verdict = VERDICT.get(record.judgement.verdict, "") if record.judgement else "⚪"
     return f"{verdict}{REVIEW[record.review]} {value_of(record)}"
@@ -93,10 +131,26 @@ def read_csv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
+def tables_outdated(findings: Path, stem: str) -> bool:
+    """findings.jsonl changed after the tables were written. The reviewed table's last file marks a complete write."""
+
+    last = config.result_dir / REVIEWED / f"{stem}_to_check.csv"
+    if not findings.is_file():
+        return False
+    return not last.is_file() or findings.stat().st_mtime_ns > last.stat().st_mtime_ns
+
+
 def main() -> None:
     import streamlit as st
 
+    @st.cache_resource(max_entries=4, show_spinner=False)
+    def cached_runs(folder: str, changed: int) -> list[Run]:
+        """Reading hundreds of run files takes about a second. `changed` is new whenever a run file is written."""
+
+        return load_runs(Path(folder))
+
     st.set_page_config(page_title="curagent", layout="wide")
+    st.html(BUTTON_COLORS)
     with st.sidebar:
         choices = [name for name in usecase_choices() if name in USECASES] or [usecase_name()]
         choice = st.selectbox("Use case", choices, index=choices.index(usecase_name()) if usecase_name() in choices else 0)
@@ -106,10 +160,14 @@ def main() -> None:
     uc, root, source = USECASES[choice], usecase_dir(choice), USECASES[choice].table()
     entities = load_entities(source) if source.is_file() else {}
     records = load_findings(root / "findings.jsonl")
-    all_runs = load_runs(root / "runs")
+    runs_dir = root / "runs"
+    # A run file is renamed into place, which changes the time of the folder.
+    all_runs = cached_runs(str(runs_dir), runs_dir.stat().st_mtime_ns) if runs_dir.is_dir() else []
     modes = {run.run_id: run.mode for run in all_runs}
     newest = {run.run_id for run in newest_runs(all_runs)}
     # An older run of the same tracer is replaced by the newer one. What a person decided stays.
+    # Optional advice per value, written outside the app. It decides nothing.
+    advice = {(line["Entity_ID"], line["Kind"], line["Value"]): line for line in read_csv(root / "pre_review.csv")}
     current = [r for r in records if r.run_id in newest or r.review != "pending"]
     with st.sidebar:
         st.caption(f"{len(entities)} {uc.entity}s in {source}")
@@ -131,7 +189,6 @@ def main() -> None:
         seconds = review_gap_seconds(st.session_state.get("last_review_at"), now)
         update_review(root / "findings.jsonl", record_id, decision, now.isoformat(timespec="seconds"), seconds)
         st.session_state["last_review_at"] = now
-        update_tables()
 
     def card(record: FindingRecord, key: str = "", buttons: bool = False) -> None:
         finding, judgement = record.finding, record.judgement
@@ -151,20 +208,23 @@ def main() -> None:
                 st.warning(warning)
             if buttons:
                 accept, reject, _ = st.columns([1, 1, 6])
-                accept.button("Accept", key=f"accept-{record.id}", type="primary", disabled=record.review == "accepted",
+                accept.button("Accept", key=f"accept-{record.id}", disabled=record.review == "accepted",
                               on_click=decide, args=(record.id, "accepted"))
                 reject.button("Reject", key=f"reject-{record.id}", disabled=record.review == "rejected",
                               on_click=decide, args=(record.id, "rejected"))
 
+    with st.sidebar:
+        if tables_outdated(root / "findings.jsonl", source.stem):
+            st.warning("Your decisions are saved. The tables do not contain the latest changes yet.")
+        st.button("Update tables", on_click=update_tables)
     if "table_error" in st.session_state:
         st.error(st.session_state["table_error"])
     tab_table, tab_review, tab_compare, tab_runs = st.tabs(["Table", "Review", "Compare", "Runs"])
 
     with tab_table:
-        left, middle, right = st.columns([3, 2, 1])
+        left, middle = st.columns([3, 3])
         shown = left.radio("Table", list(TABLES), horizontal=True)
         only_new = middle.toggle("Only rows with new values from papers", value=True)
-        right.button("Update tables", on_click=update_tables)
         folder = config.result_dir / TABLES[shown]
         rows = read_csv(folder / f"{source.stem}.csv")
         evidence = read_csv(folder / f"{source.stem}_evidence.csv")
@@ -186,16 +246,36 @@ def main() -> None:
     with tab_review:
         left, middle, right = st.columns([3, 2, 2])
         status = middle.radio("Show", ["pending", "accepted", "rejected"], horizontal=True)
+        verdict = middle.radio("Judge", [*VERDICT, "all"], horizontal=True, key="review-judge",
+                               format_func=lambda name: f"{VERDICT.get(name, '')} {name}".strip())
         only_cells = right.checkbox("Only findings that fill a cell", value=True)
-        listed = [r for r in current if r.review == status and (r.fills_cell or not only_cells)]
+        only_missing = right.checkbox("Only targets and diseases the table lacks", value=True, key="review-only-missing",
+                                      disabled=status != "pending")
+        hide_accepted = right.checkbox("Hide values that are already accepted", value=True, key="review-hide-accepted",
+                                       disabled=status != "pending")
+        listed = [r for r in current if r.review == status and (r.fills_cell or not only_cells)
+                  and (verdict == "all" or (r.judgement and r.judgement.verdict == verdict))]
+        if status == "pending" and only_missing:
+            listed = [r for r in listed if is_missing(r, entities.get(r.entity_id))]
+        if status == "pending" and hide_accepted:
+            accepted = {value_key(r) for r in current if r.review == "accepted" and r.fills_cell}
+            listed = [r for r in listed if value_key(r) not in accepted]
         if not listed:
-            st.info(f"No {status} findings.")
+            st.info(f"No {status} findings with this selection.")
         else:
             waiting = list(dict.fromkeys(r.entity_id for r in listed))
             entity_id = left.selectbox(f"{uc.entity.capitalize()} ({len(waiting)})", waiting)
-            mine = [r for r in listed if r.entity_id == entity_id]
-            for record in sorted(mine, key=lambda r: (r.finding.kind == "disease", value_of(r))):
-                card(record, buttons=True)
+            right.caption(f"{len({value_key(r) for r in listed})} values from {len(listed)} findings")
+            for best, *others in by_value([r for r in listed if r.entity_id == entity_id]):
+                st.markdown(f"#### {best.finding.kind.capitalize()}: {value_of(best)}")
+                if (line := advice.get(value_key(best))) and line["Assessment"] in PRE_REVIEW:
+                    box, label = PRE_REVIEW[line["Assessment"]]
+                    getattr(st, box)(f"Pre-review, {label}: {line['Reason']}")
+                card(best, buttons=True)
+                if others:
+                    with st.expander(f"{len(others)} more finding{'s' if len(others) > 1 else ''} for this value"):
+                        for record in others:
+                            card(record, buttons=True)
 
     with tab_compare:
         baselines = load_l0(root / "baselines" / "l0.jsonl")

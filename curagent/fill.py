@@ -117,13 +117,20 @@ def judge_open(
     root: Path,
     workers: int = WORKERS,
     log: Callable[[str], None] = lambda message: None,
+    redo: bool = False,
 ) -> tuple[int, int]:
-    """Judge the findings of the counting runs that have no verdict yet. Returns (judged, open before)."""
+    """Judge the findings of the counting runs that have no verdict yet. Returns (judged, open before).
 
-    model_for("judge")
+    `redo` also takes findings that another model judged. If the call fails, they keep their old verdict.
+    """
+
+    model = model_for("judge")
     path = root / "findings.jsonl"
     counting = {run.run_id for run in newest_runs(load_runs(root / "runs"))}
-    waiting = [r for r in load_findings(path) if r.judgement is None and r.run_id in counting]
+    waiting = [
+        r for r in load_findings(path)
+        if r.run_id in counting and (r.judgement is None or (redo and r.judge_model != model))
+    ]
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         judged = sum(pool.map(lambda record: judge_records([record], uc, path, log), waiting))
     return judged, len(waiting)
