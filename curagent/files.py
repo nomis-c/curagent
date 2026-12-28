@@ -5,6 +5,7 @@ Every write holds the lock. A full rewrite lands via a temp file and rename.
 """
 
 import os
+import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -45,9 +46,9 @@ def file_lock(path: Path):
 
 
 def atomic_write(path: Path, text: str) -> None:
-    """Write the whole file, then rename it into place. Caller holds the lock."""
+    """Write the whole file, then rename it into place. Readers never see half a file."""
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = Path(str(path) + f".{os.getpid()}.tmp")
+    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     temporary.write_text(text, encoding="utf-8")
     os.replace(temporary, path)

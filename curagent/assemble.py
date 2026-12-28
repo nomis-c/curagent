@@ -2,6 +2,7 @@
 
 import html
 import re
+import threading
 
 import pysbd
 
@@ -22,7 +23,8 @@ _SECTIONS: dict[str, Section] = {
     "other": "other",
 }
 
-_segmenter: pysbd.Segmenter | None = None
+# pysbd keeps the current text on the object, so every thread needs its own.
+_local = threading.local()
 
 
 def clean_text(raw: str) -> str:
@@ -114,10 +116,9 @@ def assemble(
 
 
 def _split_sentences(text: str) -> list[str]:
-    global _segmenter
-    if _segmenter is None:
-        _segmenter = pysbd.Segmenter(language="en", clean=False)
-    return [part.strip() for part in _segmenter.segment(text) if part and part.strip()]
+    if not hasattr(_local, "segmenter"):
+        _local.segmenter = pysbd.Segmenter(language="en", clean=False)
+    return [part.strip() for part in _local.segmenter.segment(text) if part and part.strip()]
 
 
 def _as_section(name: str) -> Section:

@@ -133,6 +133,7 @@ class FindingRecord(BaseModel):
     disease_synonyms: list[str] = []
     warnings: list[str] = []
     judgement: Optional[Judgement] = None
+    judge_model: str = ""  # who gave the judgement, empty in older records
     review: Literal["pending", "accepted", "rejected"] = "pending"
     reviewed_at: Optional[str] = None
     review_seconds: Optional[float] = None

@@ -1,14 +1,13 @@
 """GET with retries and a disk cache of successful responses."""
 
 import hashlib
-import os
 import time
-from pathlib import Path
 from urllib.parse import urlencode
 
 import httpx
 
 from curagent.config import config
+from curagent.files import atomic_write
 
 
 class HTTPError(Exception):
@@ -22,13 +21,6 @@ class _Retry(Exception):
 def cache_key(url: str, params: dict[str, str]) -> str:
     raw = url + "\n" + urlencode(sorted(params.items()))
     return hashlib.sha1(raw.encode()).hexdigest()
-
-
-def atomic_write(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
 
 
 def get(url: str, params: dict | None = None) -> str:

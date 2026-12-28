@@ -23,7 +23,8 @@ _REGISTRY = re.compile(
 )
 
 
-def _row_id(row: dict, fieldnames: list[str]) -> str:
+def row_id(row: dict, fieldnames: list[str]) -> str:
+    """The entity a row belongs to. Empty if the row has no ID."""
     for name in _ID_COLUMNS:
         if name not in fieldnames:
             continue
@@ -40,7 +41,7 @@ def load_entities(table: str | Path) -> dict[str, Entity]:
         reader = csv.DictReader(handle)
         fieldnames = list(reader.fieldnames or [])
         for row in reader:
-            entity_id = _row_id(row, fieldnames)
+            entity_id = row_id(row, fieldnames)
             if not entity_id:
                 continue
             item = grouped.get(entity_id)

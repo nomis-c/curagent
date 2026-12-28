@@ -5,8 +5,9 @@ import httpx
 import pytest
 
 from curagent.http import HTTPError
-from curagent.literature import collect, get_paper
-from curagent.schema import Paper
+from curagent.literature import collect, find_sentences, get_paper, outline, sentence_range
+from curagent.names import NameMatcher
+from curagent.schema import Paper, Sentence
 
 _SENTENCE_ID = re.compile(r"^PMC\d+:s\d+$")
 
@@ -261,3 +262,33 @@ def test_collect_second_call_does_not_hit_the_network(cfg):
     cfg.HTTP_TRANSPORT = httpx.MockTransport(boom)
     second = collect("PSMA-11")
     assert second == {"saved": ["PMC111"], "skipped": []}
+
+
+def _small_paper():
+    rows = [("abstract", "PSMA-11 PET works."), ("results", "PSMA-11 bound to PSMA."), ("results", "Uptake was high.")]
+    sentences = [
+        Sentence(id=f"PMC1:s{n:04d}", section=section, paragraph=n, text=text)
+        for n, (section, text) in enumerate(rows, start=1)
+    ]
+    return Paper(pmcid="PMC1", title="t", source="test", sentences=sentences)
+
+
+def test_sentences_are_found_by_name_and_term():
+    paper = _small_paper()
+    name, term = re.compile("PSMA-11"), re.compile("bound|uptake", re.I)
+    assert [s.id for s in find_sentences(paper, name)] == ["PMC1:s0001", "PMC1:s0002"]
+    assert [s.id for s in find_sentences(paper, name, term)] == ["PMC1:s0002"]
+    assert [s.id for s in find_sentences(paper, None, term, sections=["abstract"])] == []
+    assert [s.id for s in find_sentences(paper, name, limit=1)] == ["PMC1:s0001"]
+
+
+def test_sentence_range_accepts_both_directions_and_names_an_unknown_id():
+    paper = _small_paper()
+    assert len(sentence_range(paper, "PMC1:s0003", "PMC1:s0002")) == 2
+    with pytest.raises(ValueError, match="PMC1:s0099"):
+        sentence_range(paper, "PMC1:s0001", "PMC1:s0099")
+
+
+def test_outline_counts_mentions_per_section():
+    out = outline(_small_paper(), NameMatcher(["PSMA-11"]))
+    assert out["sections"] == {"abstract": {"sentences": 1, "mentions": 1}, "results": {"sentences": 2, "mentions": 1}}

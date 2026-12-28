@@ -11,7 +11,8 @@ from pathlib import Path
 
 from curagent.entities import load_entities
 from curagent.schema import L0Result
-from curagent.store import Run, load_findings, load_l0, load_runs
+from curagent.lookups import name_key
+from curagent.store import Run, load_findings, load_l0, load_runs, newest_runs
 
 APPROACHES = ("A", "L1", "L0", "M")
 LABELS = {"A": "A agent", "L1": "L1 pipeline", "L0": "L0 plain LLM", "M": "M manual"}
@@ -178,7 +179,7 @@ def load_eval_set(path: Path) -> list[GoldEntity]:
     """Read eval_set.csv. The old header ``tracer_id`` still reads."""
 
     if not path.exists():
-        raise FileNotFoundError(path)
+        raise FileNotFoundError(f"No eval set at {path}. `curagent eval-set` writes one.")
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         fieldnames = set(reader.fieldnames or [])
@@ -262,10 +263,6 @@ def _judged_target_cell(record) -> bool:
 
 def _is_prediction(record, verdicts: set[str]) -> bool:
     return _judged_target_cell(record) and record.judgement.verdict in verdicts
-
-
-def _disease_key(name: str) -> str:
-    return " ".join(name.casefold().split())
 
 
 def _prices() -> tuple[float, float] | None:
@@ -471,10 +468,10 @@ def _count_diseases(checked: dict[str, Checked], gold_by_id: dict[str, GoldEntit
             if gold is None:
                 continue
             column.disease_preds += 1
-            names = {_disease_key(name) for name in gold.known_diseases}
+            names = {name_key(name) for name in gold.known_diseases}
             label = record.disease_label or record.finding.disease_name or ""
-            candidates = {_disease_key(label)} if label else set()
-            candidates.update(_disease_key(name) for name in record.disease_synonyms)
+            candidates = {name_key(label)} if label else set()
+            candidates.update(name_key(name) for name in record.disease_synonyms)
             if names & candidates:
                 column.disease_hits += 1
 
@@ -558,6 +555,7 @@ def _metric_row(
     claims_judged: int,
     traps: str,
     minutes: float | None,
+    run_minutes: float | None = None,
     tokens: tuple[int, int] | None,
     prices: tuple[float, float] | None,
 ) -> str:
@@ -574,7 +572,7 @@ def _metric_row(
             ) / len(pred.ran)
     return (
         "| {approach} | {coverage} | {hit} | {precision} | {papers} | {claims} | {traps} | "
-        "{per_cell} | {per_entity} | {tokens} | {euros} |"
+        "{per_cell} | {per_entity} | {run_minutes} | {tokens} | {euros} |"
     ).format(
         approach=LABELS[name],
         coverage=_fmt_ratio(rates.covered, rates.scored_entities),
@@ -585,9 +583,18 @@ def _metric_row(
         traps=traps,
         per_cell=_fmt_number(per_cell),
         per_entity=_fmt_number(per_entity),
+        run_minutes=_fmt_number(run_minutes),
         tokens=_fmt_number(token_value, 0),
         euros=_fmt_number(euro_value, 4),
     )
+
+
+def _run_minutes(runs: list[Run], approach: str, gold_ids: set[str]) -> float | None:
+    """Mean time of a run. A replay from the cache takes seconds and says nothing about the time."""
+
+    mode = {"A": "agent", "L1": "pipeline"}[approach]
+    seconds = [r.seconds for r in runs if r.mode == mode and r.entity_id in gold_ids and r.seconds and not r.cached]
+    return sum(seconds) / len(seconds) / 60 if seconds else None
 
 
 def _render_metrics(
@@ -597,6 +604,7 @@ def _render_metrics(
     l0: dict[str, L0Result],
     manual: list[ManualRow],
     partial: bool = False,
+    incomplete: list[str] | None = None,
 ) -> str:
     gold_by_id = {entity.entity_id: entity for entity in gold}
     gold_ids = set(gold_by_id)
@@ -629,8 +637,8 @@ def _render_metrics(
         "Corroborate runs do not add predictions.",
         "Coverage, hit rate, and precision skip entities with no gold target and entities the approach did not run.",
         "",
-        "| Approach | Coverage | Hit rate | Precision | Papers not naming entity | Claims supported | Traps | Min / correct cell | Min / entity | Tokens / entity | EUR / entity |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Approach | Coverage | Hit rate | Precision | Papers not naming entity | Claims supported | Traps | Person min / correct cell | Person min / entity | Run min / entity | Tokens / entity | EUR / entity |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for name in ("A", "L1"):
         column = checked[name]
@@ -645,7 +653,8 @@ def _render_metrics(
                 claims_supported=column.claims_supported,
                 claims_judged=column.claims_judged,
                 traps=str(column.traps) if pred.ran else "—",
-                minutes=(column.review_seconds / 60.0) if name == "A" and column.review_timed else None,
+                minutes=(column.review_seconds / 60.0) if column.review_timed else None,
+                run_minutes=_run_minutes(runs, name, gold_ids),
                 tokens=(column.prompt_tokens, column.completion_tokens),
                 prices=prices,
             )
@@ -785,6 +794,8 @@ def _render_metrics(
             predicted = ";".join(sorted(pred.ids.get(entity.entity_id, set()))) or "—"
             row += f" {status} | {_cell(predicted)} |"
         lines.append(row)
+    if incomplete:
+        notes.append("No completed run, so not counted: " + ", ".join(incomplete))
     if notes:
         lines.extend(["", "## Notes", ""])
         for note in notes:
@@ -796,10 +807,18 @@ def _render_metrics(
 def _score_directory(root: Path, partial: bool = False) -> str:
     gold = load_eval_set(root / "eval" / "eval_set.csv")
     findings = load_findings(root / "findings.jsonl")
-    runs = load_runs(root / "runs")
+    all_runs = load_runs(root / "runs")
+    runs = newest_runs(all_runs)
+    counting = {run.run_id for run in runs}
+    replaced = {run.run_id for run in all_runs} - counting
+    findings = [record for record in findings if record.run_id not in replaced]
+    completed = {(run.entity_id, run.mode) for run in runs}
+    ids = {entity.entity_id for entity in gold}
+    failed = {(r.entity_id, r.mode) for r in all_runs if r.entity_id in ids} - completed
+    incomplete = [f"{entity_id} ({mode})" for entity_id, mode in sorted(failed)]
     l0 = load_l0(root / "baselines" / "l0.jsonl")
     manual = load_manual(root / "eval" / "manual.csv")
-    return _render_metrics(gold, findings, runs, l0, manual, partial=partial)
+    return _render_metrics(gold, findings, runs, l0, manual, partial=partial, incomplete=incomplete)
 
 
 def write_metrics(root: Path, partial: bool = False) -> str:
