@@ -184,9 +184,11 @@ def test_a_run_without_any_working_search_is_failed_not_empty(tmp_path, monkeypa
 
 def test_the_judge_writes_its_verdict_and_a_judge_error_keeps_the_finding(scripted, tmp_path, monkeypatch):
     verdict = Judgement(verdict="supported", relation_ok=True, role_ok=True, reason="stated")
+    monkeypatch.setenv("JUDGE_MODEL", "model-b")
     monkeypatch.setattr(run_module, "judge", lambda record, uc: verdict)
     run_agent(PSMA11, UC, tmp_path / "a")
-    assert load_findings(tmp_path / "a" / "findings.jsonl")[0].judgement == verdict
+    stored = load_findings(tmp_path / "a" / "findings.jsonl")[0]
+    assert (stored.judgement, stored.judge_model) == (verdict, "model-b")
 
     def broken(record, uc):
         raise LLMError("busy")
