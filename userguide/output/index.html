@@ -1,0 +1,1231 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Curate tables on scientific topics from public databases and open-access papers. How the software works, and how to use it.">
+      
+      
+      
+        <link rel="canonical" href="https://nomis-c.github.io/curagent/userguide/output/">
+      
+      
+        <link rel="prev" href="../configuration/">
+      
+      
+        <link rel="next" href="../test-run/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Output - curagent</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#output" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="curagent" class="md-header__button md-logo" aria-label="curagent" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            curagent
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Output
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/nomis-c/curagent" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nomis-c/curagent
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="curagent" class="md-nav__button md-logo" aria-label="curagent" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    curagent
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/nomis-c/curagent" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nomis-c/curagent
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Overview">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#understanding-file-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Understanding File Paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Result Tables
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Result Tables">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#filled-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Filled Table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-a-cell-is-filled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How a Cell Is Filled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#open-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open Questions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Findings
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Findings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pre-review-advice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pre-Review Advice
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#papers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Papers
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../test-run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Test Run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Overview">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#understanding-file-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Understanding File Paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Result Tables
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Result Tables">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#filled-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Filled Table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-a-cell-is-filled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How a Cell Is Filled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#open-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open Questions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Findings
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Findings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pre-review-advice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pre-Review Advice
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#papers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Papers
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="output">Output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h1>
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<p><code>curagent</code> writes the curated tables to <code>result/</code> and keeps everything behind them in <code>data/</code>:</p>
+<div class="highlight"><pre><span></span><code>result/
+├── agent_unreviewed/       # What the agent found and the judge supports
+├── pipeline_unreviewed/    # The same for the fixed pipeline
+└── reviewed/               # Only what a person accepted, from either mode
+data/
+├── papers/                 # One file per paper: sentences and abbreviations
+├── cache/                  # HTTP answers and model replies
+├── queries/                # Papers per entity, only from `curagent {table} --limit N`
+└── {usecase}/
+    ├── findings.jsonl      # Every finding that passed check 1, with verdict and decision
+    ├── pre_review.csv      # Advice for the reviewer (optional)
+    ├── runs/               # Every tool call of a run
+    ├── baselines/          # Answers of the plain model
+    └── eval/               # Evaluation set and report
+</code></pre></div>
+<p><code>data/</code> and <code>result/</code> are not committed.</p>
+<h3 id="understanding-file-paths">Understanding File Paths<a class="headerlink" href="#understanding-file-paths" title="Permanent link">&para;</a></h3>
+<p>Throughout this documentation, file paths use the following wildcards:</p>
+<ul>
+<li><code>{folder}</code>: <code>agent_unreviewed</code>, <code>pipeline_unreviewed</code>, or <code>reviewed</code></li>
+<li><code>{table}</code>: Name of the input table without <code>.csv</code> (e.g., "radiopharm_tracers")</li>
+<li><code>{usecase}</code>: Use case (e.g., "tracers")</li>
+<li><code>{run_id}</code>: Start time, mode, and entity of a run (e.g., "20261226-001721-807-agent-11C-Choline")</li>
+<li><code>{pmcid}</code>: PubMed Central ID of a paper (e.g., "PMC6450840")</li>
+</ul>
+<p>The judge supports a finding if its verdict is <code>supported</code> and it confirms the relation and the role. A finding that a person accepted is in the unreviewed tables too, whatever the judge says.</p>
+<p><code>fill</code> writes the folder of its mode. <strong>Update tables</strong> in the review web interface and <code>curagent export</code> write all of them, except for a mode that has no completed run.</p>
+<h2 id="result-tables">Result Tables<a class="headerlink" href="#result-tables" title="Permanent link">&para;</a></h2>
+<h3 id="filled-table">Filled Table<a class="headerlink" href="#filled-table" title="Permanent link">&para;</a></h3>
+<p><strong>File path:</strong></p>
+<div class="highlight"><pre><span></span><code>result/{folder}/{table}.csv
+</code></pre></div>
+<p><strong>Example output</strong>, from the test case:</p>
+<div class="highlight"><pre><span></span><code>Tracer_ID     Target protein_ID  Target gene_ID  Target_species  Mechanism       Disease name     Disease_ID     Year
+[11C]Choline  Q8WWI5             23446           Homo sapiens    transported by  Prostate cancer  MONDO:0008315  2012
+</code></pre></div>
+<p>The example shows a part of the columns. The reviewed table has exactly the columns of the input. IDs and species that a lookup adds to values already in the table appear there without a review. The unreviewed tables have one more, <code>Curation status</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Curation status</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unreviewed</code></td>
+<td>At least one new value in the row waits for a decision</td>
+</tr>
+<tr>
+<td><code>reviewed</code></td>
+<td>A person accepted every new value from papers in the row</td>
+</tr>
+<tr>
+<td><code>lookup</code></td>
+<td>Only IDs or species of values that were already there were added</td>
+</tr>
+<tr>
+<td>empty</td>
+<td>Nothing new</td>
+</tr>
+</tbody>
+</table>
+<h3 id="how-a-cell-is-filled">How a Cell Is Filled<a class="headerlink" href="#how-a-cell-is-filled" title="Permanent link">&para;</a></h3>
+<p>A cell with a value is never changed. What contradicts it goes to the <code>to_check</code> file.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Target protein_ID, Target gene_ID</td>
+<td>UniProt and NCBI Gene IDs of the found targets, joined with <code>;</code> in the same order</td>
+</tr>
+<tr>
+<td>Target_species</td>
+<td>Organism of the UniProt entry. The species of a study is not used</td>
+</tr>
+<tr>
+<td>Mechanism</td>
+<td>The relation, in the test case <code>binds</code>, <code>transported by</code>, or <code>trapped by</code>. One value if it is the same for all targets, otherwise in target order. <code>binds (P30536)</code> if only some of the known targets were confirmed. <code>no protein target</code> if papers state that</td>
+</tr>
+<tr>
+<td>Disease name, Disease_ID</td>
+<td>MONDO label and ID. The first new disease goes into the entity's row without a disease, each further one into a new row. If the paper words it differently from MONDO, the ID is also listed in <code>to_check</code></td>
+</tr>
+<tr>
+<td>Disease_ID of a disease that was already there</td>
+<td>Only if exactly one MONDO term has this name or synonym. Spelling, plural, an abbreviation in brackets, and "NOS" do not matter. Otherwise the closest term is listed in <code>to_check</code></td>
+</tr>
+<tr>
+<td>Year</td>
+<td>Only for a new disease: the year of the earliest cited paper</td>
+</tr>
+<tr>
+<td>Source (URL)</td>
+<td>The links of the cited papers are added</td>
+</tr>
+<tr>
+<td>Evidence Level</td>
+<td>Not filled. A new row leaves it empty, because the level of the new disease is not known</td>
+</tr>
+<tr>
+<td>Every other column</td>
+<td>Carried through unchanged. A new row inherits these cells from the entity's first row</td>
+</tr>
+</tbody>
+</table>
+<h3 id="evidence">Evidence<a class="headerlink" href="#evidence" title="Permanent link">&para;</a></h3>
+<p><strong>File path:</strong></p>
+<div class="highlight"><pre><span></span><code>result/{folder}/{table}_evidence.csv
+</code></pre></div>
+<p><strong>Example output:</strong></p>
+<div class="highlight"><pre><span></span><code>Entity_ID     Row  Column             Value   Origin  Review    Paper       Sentence IDs
+[11C]Choline  25   Target protein_ID  Q8WWI5  agent   accepted  PMC6450840  PMC6450840:s0156
+</code></pre></div>
+<p>The quote of this line reads: "As the level of CTL1 (CD92) expression was similar according to FCM, our findings suggest that the expression of CTL1 is dependent on the cell cycle and that 11C-choline is transported into cells via CTL1."</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entity_ID</td>
+<td>Entity</td>
+</tr>
+<tr>
+<td>Row</td>
+<td>Line in the curated table, the header is line 1</td>
+</tr>
+<tr>
+<td>Column</td>
+<td>Column of the new value</td>
+</tr>
+<tr>
+<td>Value</td>
+<td>New value</td>
+</tr>
+<tr>
+<td>Origin</td>
+<td><code>agent</code>, <code>pipeline</code>, or <code>lookup</code> for an ID that was added without a paper</td>
+</tr>
+<tr>
+<td>Review</td>
+<td><code>pending</code> or <code>accepted</code></td>
+</tr>
+<tr>
+<td>Paper</td>
+<td>PubMed Central ID</td>
+</tr>
+<tr>
+<td>Sentence IDs</td>
+<td>Cited sentences</td>
+</tr>
+<tr>
+<td>Quote</td>
+<td>Text of the cited sentences</td>
+</tr>
+<tr>
+<td>Source (URL)</td>
+<td>Link to the paper</td>
+</tr>
+<tr>
+<td>Finding</td>
+<td>ID of the finding in <code>findings.jsonl</code></td>
+</tr>
+</tbody>
+</table>
+<p>A value that several findings support has one line for each of them.</p>
+<h3 id="open-questions">Open Questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h3>
+<p><strong>File path:</strong></p>
+<div class="highlight"><pre><span></span><code>result/{folder}/{table}_to_check.csv
+</code></pre></div>
+<p><strong>Example output:</strong></p>
+<div class="highlight"><pre><span></span><code>Entity_ID   Column      Found                                         Reason
+[18F]UCB-H  Disease_ID  MONDO:0005301 multiple sclerosis              the paper says 'MS', check the ID
+[18F]NML    Disease_ID  MONDO:0019037 progressive supranuclear palsy  the paper says 'PSP', check the ID
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entity_ID</td>
+<td>Entity, or several joined with <code>;</code></td>
+</tr>
+<tr>
+<td>Column</td>
+<td>Column in question</td>
+</tr>
+<tr>
+<td>In table</td>
+<td>Value in the table, if there is one</td>
+</tr>
+<tr>
+<td>Found</td>
+<td>What the run or the lookup found instead</td>
+</tr>
+<tr>
+<td>Reason</td>
+<td>Why the line is listed</td>
+</tr>
+<tr>
+<td>Paper, Quote, Source (URL), Finding</td>
+<td>As in the evidence file</td>
+</tr>
+</tbody>
+</table>
+<p>The file lists contradictions to the table, IDs to check, and disease names without an exact MONDO term. In the unreviewed folders it also lists the findings the judge doubts or has not judged yet.</p>
+<h2 id="findings">Findings<a class="headerlink" href="#findings" title="Permanent link">&para;</a></h2>
+<p>The following files are for tracing a value back or for your own analysis. You do not need them to use the tables.</p>
+<p><strong>File path:</strong></p>
+<div class="highlight"><pre><span></span><code>data/{usecase}/findings.jsonl
+</code></pre></div>
+<p>One JSON object per line, one use case per folder. The review web interface and the judge write into this file, and all tables are built from it.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>ID of the run and number of the finding</td>
+</tr>
+<tr>
+<td>entity_id</td>
+<td>Entity</td>
+</tr>
+<tr>
+<td>finding</td>
+<td>What the model submitted: kind, relation, role, IDs, study type, and species</td>
+</tr>
+<tr>
+<td>evidence</td>
+<td>Cited sentences with section and paragraph</td>
+</tr>
+<tr>
+<td>warnings</td>
+<td>Notes of check 1 that do not reject the finding</td>
+</tr>
+<tr>
+<td>judgement</td>
+<td><code>supported</code>, <code>partial</code>, or <code>unsupported</code>, whether relation and role are right, and the reason</td>
+</tr>
+<tr>
+<td>judge_model</td>
+<td>Model that gave the judgement</td>
+</tr>
+<tr>
+<td>review</td>
+<td><code>pending</code>, <code>accepted</code>, or <code>rejected</code></td>
+</tr>
+<tr>
+<td>reviewed_at, review_seconds</td>
+<td>Time of the decision, and seconds since the previous one</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pre-review-advice">Pre-Review Advice<a class="headerlink" href="#pre-review-advice" title="Permanent link">&para;</a></h3>
+<p><strong>File path:</strong></p>
+<div class="highlight"><pre><span></span><code>data/{usecase}/pre_review.csv
+</code></pre></div>
+<p>This file is optional and written outside the software. The review web interface shows its advice above the value. It decides nothing.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entity_ID</td>
+<td>Entity</td>
+</tr>
+<tr>
+<td>Kind</td>
+<td><code>target</code> or <code>disease</code></td>
+</tr>
+<tr>
+<td>Value</td>
+<td>UniProt ID, <code>no_protein_target</code>, or MONDO ID</td>
+</tr>
+<tr>
+<td>Assessment</td>
+<td><code>clear</code>, <code>unsure</code>, or <code>wrong</code></td>
+</tr>
+<tr>
+<td>Reason</td>
+<td>Text for the reviewer</td>
+</tr>
+</tbody>
+</table>
+<h2 id="runs">Runs<a class="headerlink" href="#runs" title="Permanent link">&para;</a></h2>
+<p><strong>File path:</strong></p>
+<div class="highlight"><pre><span></span><code>data/{usecase}/runs/{run_id}.json
+</code></pre></div>
+<p>One file per entity and run, with every tool call, its result, tokens, and time. The tab Runs of the review web interface shows it.</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>finished</code></td>
+<td>The run is complete</td>
+</tr>
+<tr>
+<td><code>stopped</code></td>
+<td>The agent reached the limit of tool calls, or stopped without calling <code>finish</code>. Its findings count</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>An error ended the run. It does not count and is tried again</td>
+</tr>
+<tr>
+<td><code>running</code></td>
+<td>The run is active or was interrupted. It does not count</td>
+</tr>
+</tbody>
+</table>
+<h2 id="papers">Papers<a class="headerlink" href="#papers" title="Permanent link">&para;</a></h2>
+<p><strong>File path:</strong></p>
+<div class="highlight"><pre><span></span><code>data/papers/{pmcid}.json
+</code></pre></div>
+<p>The text of a paper, split into sentences with stable IDs such as <code>PMC6450840:s0156</code>, and the abbreviations the paper defines. Tables and references are dropped.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.top", "toc.follow", "search.suggest", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

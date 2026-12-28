@@ -1,0 +1,1247 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Curate tables on scientific topics from public databases and open-access papers. How the software works, and how to use it.">
+      
+      
+      
+        <link rel="canonical" href="https://nomis-c.github.io/curagent/userguide/configuration/">
+      
+      
+        <link rel="prev" href="../usage/">
+      
+      
+        <link rel="next" href="../output/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Configuration - curagent</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#configuration" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="curagent" class="md-header__button md-logo" aria-label="curagent" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            curagent
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Configuration
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/nomis-c/curagent" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nomis-c/curagent
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="curagent" class="md-nav__button md-logo" aria-label="curagent" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    curagent
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/nomis-c/curagent" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nomis-c/curagent
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#env" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        .env
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label=".env">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#input-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Input Table
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Input Table">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#use-case" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Use Case
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Use Case">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parameters_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-use-case-cannot-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a Use Case Cannot Change
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important Notes
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../output/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Output
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../test-run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Test Run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#env" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        .env
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label=".env">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#input-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Input Table
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Input Table">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#use-case" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Use Case
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Use Case">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parameters_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-a-use-case-cannot-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a Use Case Cannot Change
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#important-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Important Notes
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h1>
+<p><code>curagent</code> is controlled by a settings file, an input table, and a use case:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.env</code></td>
+<td>Model, judge, and optional keys</td>
+</tr>
+<tr>
+<td><code>resources/{table}.csv</code></td>
+<td>Input table, the one to curate</td>
+</tr>
+<tr>
+<td><code>curagent/usecases/{name}.py</code></td>
+<td>What an entity is, its relations, and notes for the prompts</td>
+</tr>
+</tbody>
+</table>
+<p><code>.env</code> and the tables in <code>resources/</code> are not committed.</p>
+<h2 id="env">.env<a class="headerlink" href="#env" title="Permanent link">&para;</a></h2>
+<h3 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># Model of the agent, the pipeline, and the plain model</span>
+<span class="nv">LLM_BASE_URL</span><span class="o">=</span>https://api.deepseek.com
+<span class="nv">LLM_MODEL</span><span class="o">=</span>deepseek-flash
+<span class="nv">LLM_API_KEY</span><span class="o">=</span><span class="si">${</span><span class="nv">DEEPSEEK_API_KEY</span><span class="si">}</span>
+
+<span class="c1"># Judge (check 2). An empty value falls back to LLM_*</span>
+<span class="nv">JUDGE_BASE_URL</span><span class="o">=</span>
+<span class="nv">JUDGE_MODEL</span><span class="o">=</span>deepseek-v4-pro
+<span class="nv">JUDGE_API_KEY</span><span class="o">=</span>
+
+<span class="c1"># Third source of full text (optional)</span>
+<span class="nv">OLOSTEP_API_KEY</span><span class="o">=</span>
+</code></pre></div>
+<h3 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Description</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LLM_BASE_URL</td>
+<td>string</td>
+<td>OpenAI-compatible endpoint with tool calling. Default <code>https://api.x.ai/v1</code></td>
+<td>N</td>
+</tr>
+<tr>
+<td>LLM_MODEL</td>
+<td>string</td>
+<td>Model name</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>LLM_API_KEY</td>
+<td>string</td>
+<td>Key of the endpoint. Stored replies are used without it</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>JUDGE_BASE_URL</td>
+<td>string</td>
+<td>Endpoint of the judge. Empty: <code>LLM_BASE_URL</code></td>
+<td>N</td>
+</tr>
+<tr>
+<td>JUDGE_MODEL</td>
+<td>string</td>
+<td>Model of the judge. Empty: <code>LLM_MODEL</code></td>
+<td>N</td>
+</tr>
+<tr>
+<td>JUDGE_API_KEY</td>
+<td>string</td>
+<td>Key of the judge. Empty: <code>LLM_API_KEY</code></td>
+<td>N</td>
+</tr>
+<tr>
+<td>OLOSTEP_API_KEY</td>
+<td>string</td>
+<td>Key for <a href="https://olostep.com/">Olostep</a>, which reads the public PMC page if both other sources fail</td>
+<td>N</td>
+</tr>
+</tbody>
+</table>
+<p>The following parameters are read from the environment only, not from <code>.env</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Description</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CURAGENT_USECASE</td>
+<td>string</td>
+<td>Default use case. Default <code>tracers</code></td>
+<td>N</td>
+</tr>
+<tr>
+<td>CURAGENT_DATA</td>
+<td>string</td>
+<td>Data folder. Default <code>data/</code></td>
+<td>N</td>
+</tr>
+<tr>
+<td>CURAGENT_PRICE_IN, CURAGENT_PRICE_OUT</td>
+<td>float</td>
+<td>EUR per million tokens, for the cost column of the evaluation. Both are needed</td>
+<td>N</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="nv">CURAGENT_PRICE_IN</span><span class="o">=</span><span class="m">0</span>.25<span class="w"> </span><span class="nv">CURAGENT_PRICE_OUT</span><span class="o">=</span><span class="m">0</span>.40<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span><span class="nb">eval</span>
+</code></pre></div>
+<h2 id="input-table">Input Table<a class="headerlink" href="#input-table" title="Permanent link">&para;</a></h2>
+<p>A table from any source can be curated, as long as its columns carry these names. A column that is missing in the input is never added, so a table without <code>Disease name</code> receives targets only. The run still searches for diseases, and their papers can end up in <code>Year</code> and <code>Source (URL)</code>.</p>
+<h3 id="example_1">Example<a class="headerlink" href="#example_1" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>entity_id,Synonyms,Target protein_ID,Target gene_ID,Disease_ID,Disease name,Target_species,Source (URL),Mechanism,Year
+[11C]Choline,11C-choline;Choline C-11,,,,Prostate cancer,,,,
+</code></pre></div>
+<h3 id="columns">Columns<a class="headerlink" href="#columns" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Description</th>
+<th>Read</th>
+<th>Filled</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>entity_id</td>
+<td>Name of the entity, required. <code>Tracer_ID</code>, <code>Drug_ID</code>, and <code>tracer_id</code> work as well</td>
+<td>Y</td>
+<td>N</td>
+</tr>
+<tr>
+<td>Synonyms</td>
+<td>Other names of the entity, joined with <code>;</code></td>
+<td>Y</td>
+<td>N</td>
+</tr>
+<tr>
+<td>Type</td>
+<td>What the entity is, for example "small molecule" or "antibody"</td>
+<td>Y</td>
+<td>N</td>
+</tr>
+<tr>
+<td>Target protein_ID</td>
+<td>UniProt IDs, joined with <code>;</code></td>
+<td>Y</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Target gene_ID</td>
+<td>NCBI Gene IDs, joined with <code>;</code></td>
+<td>N</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Target_species</td>
+<td>Organism of the target protein</td>
+<td>N</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Mechanism</td>
+<td>Relation of entity and target</td>
+<td>N</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Disease name</td>
+<td>One disease per row</td>
+<td>Y</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Disease_ID</td>
+<td>MONDO ID</td>
+<td>Y</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Year</td>
+<td>Year of the earliest cited paper</td>
+<td>N</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Source (URL)</td>
+<td>Links, joined with <code>;</code></td>
+<td>N</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Modality, Radionuclide_ID</td>
+<td>Properties of the test case, shown to the model when present</td>
+<td>Y</td>
+<td>N</td>
+</tr>
+</tbody>
+</table>
+<p>Every other column of the input is carried through unchanged. In the test case these are <code>Evidence Level</code>, <code>CID</code>, <code>SID</code>, and <code>Radiopharm_ID</code>. How each cell is filled is described in <a href="../output/#how-a-cell-is-filled">Output</a>.</p>
+<p>Rows that share an entity ID belong to the same entity, which is how one entity carries several diseases.</p>
+<h2 id="use-case">Use Case<a class="headerlink" href="#use-case" title="Permanent link">&para;</a></h2>
+<p>A use case is one Python module in <code>curagent/usecases/</code>, registered in <code>USECASES</code> of <code>curagent/usecases/__init__.py</code>. Everything that describes the topic belongs there. It also names the folder under <code>data/</code>, so the findings of two use cases never mix.</p>
+<h3 id="example_2">Example<a class="headerlink" href="#example_2" title="Permanent link">&para;</a></h3>
+<p>This is the included use case <code>drugs</code>, slightly shortened:</p>
+<div class="highlight"><pre><span></span><code><span class="n">USECASE</span> <span class="o">=</span> <span class="n">UseCase</span><span class="p">(</span>
+    <span class="n">name</span><span class="o">=</span><span class="s2">"drugs"</span><span class="p">,</span>
+    <span class="n">entity</span><span class="o">=</span><span class="s2">"drug"</span><span class="p">,</span>
+    <span class="n">entity_short</span><span class="o">=</span><span class="s2">"drug"</span><span class="p">,</span>
+    <span class="n">table</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="s2">"drugs.csv"</span><span class="p">),</span>
+    <span class="n">relations</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"inhibits"</span><span class="p">:</span> <span class="s2">"blocks the activity of an enzyme, kinase or receptor"</span><span class="p">,</span>
+        <span class="s2">"binds"</span><span class="p">:</span> <span class="s2">"agonist, antagonist or antibody binds a receptor or antigen"</span><span class="p">,</span>
+        <span class="s2">"no_protein_target"</span><span class="p">:</span> <span class="s2">"the effect is not mediated by a protein target"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="n">agent_notes</span><span class="o">=</span><span class="n">AGENT_NOTES</span><span class="p">,</span>
+    <span class="n">target_search</span><span class="o">=</span><span class="p">(</span><span class="s2">"inhibitor"</span><span class="p">,</span> <span class="s2">"target"</span><span class="p">,</span> <span class="s2">"binding"</span><span class="p">,</span> <span class="s2">"mechanism"</span><span class="p">),</span>
+    <span class="n">disease_search</span><span class="o">=</span><span class="p">(</span><span class="s2">"patients"</span><span class="p">,</span> <span class="s2">"trial"</span><span class="p">),</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><code>agent_notes</code> is the text that tells the model where the evidence sits and which traps the field has, for example:</p>
+<div class="highlight"><pre><span></span><code><span class="n">AGENT_NOTES</span> <span class="o">=</span> <span class="s2">"""Look for mechanism-of-action sentences ("X is a selective inhibitor of", "X targets", "X binds").</span>
+<span class="s2">Typical traps:</span>
+<span class="s2">- Off-target kinases in a selectivity panel are background unless the paper calls them targets.</span>
+<span class="s2">- Downstream signalling proteins measured after treatment are background.</span>
+<span class="s2">- Diseases: the indication studied in patients, not diseases named as background."""</span>
+</code></pre></div>
+<h3 id="parameters_1">Parameters<a class="headerlink" href="#parameters_1" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Description</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name</td>
+<td>string</td>
+<td>Name for <code>--usecase</code>, also the folder under <code>data/</code></td>
+<td>Y</td>
+</tr>
+<tr>
+<td>entity</td>
+<td>string</td>
+<td>What one row is, used in the prompts</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>entity_short</td>
+<td>string</td>
+<td>Short form for messages</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>table</td>
+<td>function</td>
+<td>Returns the path of the default input table</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>relations</td>
+<td>dict</td>
+<td>Allowed relations with their definitions</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>agent_notes</td>
+<td>string</td>
+<td>Where evidence is found, and typical traps</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>judge_notes</td>
+<td>string</td>
+<td>Extra notes for the judge</td>
+<td>N</td>
+</tr>
+<tr>
+<td>target_terms, disease_terms</td>
+<td>tuple</td>
+<td>Words that mark sentences about a target or a disease</td>
+<td>N</td>
+</tr>
+<tr>
+<td>target_search, disease_search</td>
+<td>tuple</td>
+<td>Words of the two fixed queries of mode <code>pipeline</code></td>
+<td>N</td>
+</tr>
+<tr>
+<td>generic_reference</td>
+<td>string</td>
+<td>Pattern for how a paper refers to the entity without its name</td>
+<td>N</td>
+</tr>
+<tr>
+<td>protein_aliases</td>
+<td>dict</td>
+<td>Names that papers use for a protein and UniProt does not list, per gene</td>
+<td>N</td>
+</tr>
+<tr>
+<td>core_name</td>
+<td>function</td>
+<td>Name without a prefix: <code>[68Ga]Ga-PSMA-11</code> becomes <code>PSMA-11</code></td>
+<td>N</td>
+</tr>
+<tr>
+<td>extra_names</td>
+<td>function</td>
+<td>More spellings of a name</td>
+<td>N</td>
+</tr>
+</tbody>
+</table>
+<h3 id="what-a-use-case-cannot-change">What a Use Case Cannot Change<a class="headerlink" href="#what-a-use-case-cannot-change" title="Permanent link">&para;</a></h3>
+<p>The topic is free, but the kinds of facts are fixed for now: the protein target of an entity (UniProt) and the diseases it was studied in (MONDO). A table about another kind of fact, such as a pathway or a tissue, cannot be curated with a use case alone. It needs a new lookup and changes in the prompts, the checks, the tables, and the web interface. If you need this, please open an <a href="https://github.com/nomis-c/curagent/issues">issue</a>.</p>
+<h2 id="important-notes">Important Notes<a class="headerlink" href="#important-notes" title="Permanent link">&para;</a></h2>
+<ol>
+<li>
+<p><strong>Judge Model</strong>: A different model for the judge than for the agent is better.</p>
+</li>
+<li>
+<p><strong>Keys</strong>: A value may point to an environment variable, so the key itself stays out of the file.</p>
+<ul>
+<li>Example: <code>LLM_API_KEY=${DEEPSEEK_API_KEY}</code></li>
+</ul>
+</li>
+<li>
+<p><strong>Precedence</strong>: The environment is read first, then <code>.env</code>.</p>
+</li>
+<li>
+<p><strong>Session Header</strong>: Each run names itself in an <code>x-opencode-session</code> header, so a subscription that routes by conversation, such as OpenCode Go, accepts the calls. <code>.env.example</code> has the settings for it.</p>
+</li>
+<li>
+<p><strong>Protein Aliases</strong>: Each alias stands for the genes it is listed under and no others. A name for a whole family, such as <code>hexokinase</code>, is not an alias, because it does not say which member the table should store.</p>
+</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.top", "toc.follow", "search.suggest", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
