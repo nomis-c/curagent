@@ -159,8 +159,8 @@ def cmd_eval(args) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="curagent",
-        description="Fill the empty cells of a tracer table from papers, with a sentence as evidence for each value.",
-        epilog="`curagent TABLE [--limit N]` only stores papers for each tracer. `streamlit run app.py` opens the review screen.",
+        description="Fill the empty cells of a table from papers, with a sentence as evidence for each value.",
+        epilog="`curagent TABLE [--limit N]` only stores papers for each entity. `streamlit run app.py` opens the review screen.",
     )
     parser.add_argument("--usecase", default=None, help="tracers (default) or drugs")
     parser.add_argument("--root", default=None, help="folder for runs and findings (default data/<usecase>)")
@@ -182,14 +182,14 @@ def build_parser() -> argparse.ArgumentParser:
         to.add_argument("--redo", action="store_true", help="also run entities that are already done")
         to.add_argument("--workers", type=int, default=WORKERS, help=f"entities at the same time (default {WORKERS})")
 
-    one = command("fill", cmd_fill, "Search papers for each tracer without a target or disease and write the table.")
+    one = command("fill", cmd_fill, "Search papers for each entity without a target or disease and write the table.")
     one.add_argument("--mode", choices=MODES, default="agent",
                      help="agent: the model searches and reads by itself. pipeline: the route is fixed in code")
     table_option(one)
     selection(one)
     one.add_argument("--fresh", action="store_true", help="ask the model again instead of using stored replies")
-    one.add_argument("--papers", type=int, default=None, help="papers per tracer in mode pipeline (default 5)")
-    one.add_argument("--steps", type=int, default=None, help="tool calls per tracer in mode agent (default 40)")
+    one.add_argument("--papers", type=int, default=None, help="papers per entity in mode pipeline (default 5)")
+    one.add_argument("--steps", type=int, default=None, help="tool calls per entity in mode agent (default 40)")
 
     one = command("export", cmd_export, "Write the unreviewed tables and the reviewed table again.")
     table_option(one)
@@ -228,10 +228,10 @@ def _is_command(argv: list[str]) -> bool:
 def _collect_main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="curagent",
-        description="Find and store papers for each tracer in a table.",
+        description="Find and store papers for each entity in a table.",
     )
     parser.add_argument("table", help="Table name under resources/, or a path to a CSV")
-    parser.add_argument("--limit", type=int, default=10, help="Papers to store per tracer (max 20)")
+    parser.add_argument("--limit", type=int, default=10, help="Papers to store per entity (max 20)")
     args = parser.parse_args(argv)
     try:
         results = collect_table(args.table, limit=args.limit)

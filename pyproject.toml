@@ -1,7 +1,7 @@
 [project]
 name = "curagent"
 version = "0.1.0"
-description = "Fill the empty cells of a radiotracer table from open-access papers, with a sentence as evidence"
+description = "Curate tables on scientific topics from public databases and open-access papers, with a sentence as evidence"
 requires-python = ">=3.11"
 dependencies = [
     "httpx>=0.27",
