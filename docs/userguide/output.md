@@ -75,7 +75,7 @@ A cell with a value is never changed. What contradicts it goes to the `to_check`
 | Disease name, Disease_ID | MONDO label and ID. The first new disease goes into the entity's row without a disease, each further one into a new row. If the paper words it differently from MONDO, the ID is also listed in `to_check` |
 | Disease_ID of a disease that was already there | Only if exactly one MONDO term has this name or synonym. Spelling, plural, an abbreviation in brackets, and "NOS" do not matter. Otherwise the closest term is listed in `to_check` |
 | Year | Only for a new disease: the year of the earliest cited paper |
-| Source (URL) | The links of the cited papers are added |
+| Source (URL) | The links of the cited papers are added. A row with a disease cites only the papers about that disease. The papers about the target are in the evidence file, and in this column only if the row has no disease |
 | Evidence Level | Not filled. A new row leaves it empty, because the level of the new disease is not known |
 | Every other column | Carried through unchanged. A new row inherits these cells from the entity's first row |
 

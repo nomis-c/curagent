@@ -70,8 +70,12 @@ def build(
         if record.fills_cell:  # other roles only document traps
             by_entity[record.entity_id].append(record)
     for entity_id in list(builder.blocks):
-        builder.targets(entity_id, by_entity[entity_id])
+        about_target = builder.targets(entity_id, by_entity[entity_id])
         builder.diseases(entity_id, by_entity[entity_id])
+        # The links of a disease row count as evidence for that disease, so papers about the target stay out of it.
+        # The evidence file has them for every tracer.
+        without_disease = [row for row in builder.blocks[entity_id] if not (row.get(DISEASE) or "").strip()]
+        builder.link(without_disease, about_target)
     builder.unmatched_names()
     for record in doubtful or []:
         if record.entity_id in builder.blocks:
@@ -168,7 +172,9 @@ class _Builder:
 
     # --- targets ---
 
-    def targets(self, entity_id: str, records: list[FindingRecord]) -> None:
+    def targets(self, entity_id: str, records: list[FindingRecord]) -> list[FindingRecord]:
+        """Fill the target columns. Returns the findings whose papers a row may cite for it."""
+
         rows = self.blocks[entity_id]
         found: dict[str, list[FindingRecord]] = defaultdict(list)
         without = []
@@ -198,14 +204,11 @@ class _Builder:
             if without:
                 self.check(entity_id, MECHANISM, "", NO_TARGET_TEXT, "a protein target was found too", without[0])
         elif without:
-            if self.put(rows, MECHANISM, NO_TARGET_TEXT, without):
-                self.link(rows, without)
-            return
+            return without if self.put(rows, MECHANISM, NO_TARGET_TEXT, without) else []
         targets = known or list(found)
         self._species(entity_id, rows, targets, found if not known else {})
         filled |= self._mechanism(entity_id, rows, targets, found)
-        if filled:
-            self.link(rows, [r for accession in targets for r in found.get(accession, [])])
+        return [r for accession in targets for r in found.get(accession, [])] if filled else []
 
     def _species(self, entity_id: str, rows, targets: list[str], found: dict[str, list[FindingRecord]]) -> None:
         """The organism of the UniProt entries. The species of a study says nothing about the target."""
