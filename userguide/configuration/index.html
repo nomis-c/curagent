@@ -821,7 +821,7 @@
   
 
 
-<h1 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h1>
+<h1 id="configuration">Configuration</h1>
 <p><code>curagent</code> is controlled by a settings file, an input table, and a use case:</p>
 <table>
 <thead>
@@ -846,8 +846,8 @@
 </tbody>
 </table>
 <p><code>.env</code> and the tables in <code>resources/</code> are not committed.</p>
-<h2 id="env">.env<a class="headerlink" href="#env" title="Permanent link">&para;</a></h2>
-<h3 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h3>
+<h2 id="env">.env</h2>
+<h3 id="example">Example</h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Model of the agent, the pipeline, and the plain model</span>
 <span class="nv">LLM_BASE_URL</span><span class="o">=</span>https://api.deepseek.com
 <span class="nv">LLM_MODEL</span><span class="o">=</span>deepseek-flash
@@ -861,7 +861,7 @@
 <span class="c1"># Third source of full text (optional)</span>
 <span class="nv">OLOSTEP_API_KEY</span><span class="o">=</span>
 </code></pre></div>
-<h3 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h3>
+<h3 id="parameters">Parameters</h3>
 <table>
 <thead>
 <tr>
@@ -949,13 +949,13 @@
 </table>
 <div class="highlight"><pre><span></span><code><span class="nv">CURAGENT_PRICE_IN</span><span class="o">=</span><span class="m">0</span>.25<span class="w"> </span><span class="nv">CURAGENT_PRICE_OUT</span><span class="o">=</span><span class="m">0</span>.40<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span><span class="nb">eval</span>
 </code></pre></div>
-<h2 id="input-table">Input Table<a class="headerlink" href="#input-table" title="Permanent link">&para;</a></h2>
+<h2 id="input-table">Input Table</h2>
 <p>A table from any source can be curated, as long as its columns carry these names. A column that is missing in the input is never added, so a table without <code>Disease name</code> receives targets only. The run still searches for diseases, and their papers can end up in <code>Year</code> and <code>Source (URL)</code>.</p>
-<h3 id="example_1">Example<a class="headerlink" href="#example_1" title="Permanent link">&para;</a></h3>
+<h3 id="example_1">Example</h3>
 <div class="highlight"><pre><span></span><code>entity_id,Synonyms,Target protein_ID,Target gene_ID,Disease_ID,Disease name,Target_species,Source (URL),Mechanism,Year
 [11C]Choline,11C-choline;Choline C-11,,,,Prostate cancer,,,,
 </code></pre></div>
-<h3 id="columns">Columns<a class="headerlink" href="#columns" title="Permanent link">&para;</a></h3>
+<h3 id="columns">Columns</h3>
 <table>
 <thead>
 <tr>
@@ -1042,9 +1042,9 @@
 </table>
 <p>Every other column of the input is carried through unchanged. In the test case these are <code>Evidence Level</code>, <code>CID</code>, <code>SID</code>, and <code>Radiopharm_ID</code>. How each cell is filled is described in <a href="../output/#how-a-cell-is-filled">Output</a>.</p>
 <p>Rows that share an entity ID belong to the same entity, which is how one entity carries several diseases.</p>
-<h2 id="use-case">Use Case<a class="headerlink" href="#use-case" title="Permanent link">&para;</a></h2>
+<h2 id="use-case">Use Case</h2>
 <p>A use case is one Python module in <code>curagent/usecases/</code>, registered in <code>USECASES</code> of <code>curagent/usecases/__init__.py</code>. Everything that describes the topic belongs there. It also names the folder under <code>data/</code>, so the findings of two use cases never mix.</p>
-<h3 id="example_2">Example<a class="headerlink" href="#example_2" title="Permanent link">&para;</a></h3>
+<h3 id="example_2">Example</h3>
 <p>This is the included use case <code>drugs</code>, slightly shortened:</p>
 <div class="highlight"><pre><span></span><code><span class="n">USECASE</span> <span class="o">=</span> <span class="n">UseCase</span><span class="p">(</span>
     <span class="n">name</span><span class="o">=</span><span class="s2">"drugs"</span><span class="p">,</span>
@@ -1068,7 +1068,7 @@
 <span class="s2">- Downstream signalling proteins measured after treatment are background.</span>
 <span class="s2">- Diseases: the indication studied in patients, not diseases named as background."""</span>
 </code></pre></div>
-<h3 id="parameters_1">Parameters<a class="headerlink" href="#parameters_1" title="Permanent link">&para;</a></h3>
+<h3 id="parameters_1">Parameters</h3>
 <table>
 <thead>
 <tr>
@@ -1159,9 +1159,9 @@
 </tr>
 </tbody>
 </table>
-<h3 id="what-a-use-case-cannot-change">What a Use Case Cannot Change<a class="headerlink" href="#what-a-use-case-cannot-change" title="Permanent link">&para;</a></h3>
+<h3 id="what-a-use-case-cannot-change">What a Use Case Cannot Change</h3>
 <p>The topic is free, but the kinds of facts are fixed for now: the protein target of an entity (UniProt) and the diseases it was studied in (MONDO). A table about another kind of fact, such as a pathway or a tissue, cannot be curated with a use case alone. It needs a new lookup and changes in the prompts, the checks, the tables, and the web interface. If you need this, please open an <a href="https://github.com/nomis-c/curagent/issues">issue</a>.</p>
-<h2 id="important-notes">Important Notes<a class="headerlink" href="#important-notes" title="Permanent link">&para;</a></h2>
+<h2 id="important-notes">Important Notes</h2>
 <ol>
 <li>
 <p><strong>Judge Model</strong>: A different model for the judge than for the agent is better.</p>

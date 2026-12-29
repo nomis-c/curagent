@@ -651,7 +651,7 @@
   
 
 
-<h1 id="test-run">Test Run<a class="headerlink" href="#test-run" title="Permanent link">&para;</a></h1>
+<h1 id="test-run">Test Run</h1>
 <p>We tested <code>curagent</code> on the tracer project: a table of 132 radiotracers from the <a href="https://github.com/Duk34/Tracer-Indication-Knowledge-Base">Tracer-Indication-Knowledge-Base</a>. 72 of them had no protein target, no disease, or neither. Both modes searched for the missing values, and a person reviewed the findings.</p>
 <table>
 <thead>
@@ -679,7 +679,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="result">Result<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
+<h2 id="result">Result</h2>
 <p>Counted are only values that the person accepted.</p>
 <table>
 <thead>
@@ -706,7 +706,7 @@
 </tbody>
 </table>
 <p>Of the 26 tracers with a new target entry, 15 received a UniProt ID. For the other 11, papers state that the tracer has no protein target.</p>
-<h2 id="can-the-proposals-be-trusted">Can the Proposals Be Trusted?<a class="headerlink" href="#can-the-proposals-be-trusted" title="Permanent link">&para;</a></h2>
+<h2 id="can-the-proposals-be-trusted">Can the Proposals Be Trusted?</h2>
 <p><strong>The judge sorts well, but it does not replace the review.</strong> These are the 138 proposed values for the gaps, by the best verdict of the judge:</p>
 <table>
 <thead>
@@ -763,7 +763,7 @@
 </table>
 <p>What <code>curagent</code> finds is usually right, but it misses about half of the known targets. A found target that is not in the table is not always wrong, because the table can be incomplete.</p>
 <p><strong>A model without sources cannot show its evidence.</strong> We asked a plain model (<code>deepseek-flash</code>) for targets, diseases, and papers of 8 tracers. It named 7 of the 9 known targets, as many as the pipeline and more than the agent (5), so for well-known tracers it knows the answer. But 42 of the 48 existing papers it cited do not name the tracer in the title or abstract. The advantage of <code>curagent</code> is the evidence, not the knowledge.</p>
-<h2 id="agent-or-pipeline">Agent or Pipeline?<a class="headerlink" href="#agent-or-pipeline" title="Permanent link">&para;</a></h2>
+<h2 id="agent-or-pipeline">Agent or Pipeline?</h2>
 <table>
 <thead>
 <tr>
@@ -797,7 +797,7 @@
 </table>
 <p>A tracer counts for both modes if both proposed an accepted value. The agent is better at targets and needs about 24 times the tokens. For diseases the pipeline is as good. Together they fill more diseases than either one alone.</p>
 <p>The review took about 80 minutes for 155 decisions. The person had notes on the values from a <a href="../output/#pre-review-advice">pre-review</a>.</p>
-<h2 id="limits-of-this-test">Limits of This Test<a class="headerlink" href="#limits-of-this-test" title="Permanent link">&para;</a></h2>
+<h2 id="limits-of-this-test">Limits of This Test</h2>
 <ul>
 <li>One person reviewed the findings and saw the verdict of the judge, so the two are not independent.</li>
 <li>After the first run, the recognition of protein names was improved with cases from this table, and part of the tracers ran again. A new table can give a lower result.</li>
@@ -807,7 +807,7 @@
 <li>There is no comparison with a person who curates the same tracers by hand.</li>
 <li>The test covers one topic. The numbers do not carry over to another one.</li>
 </ul>
-<h2 id="testing-your-own-table">Testing Your Own Table<a class="headerlink" href="#testing-your-own-table" title="Permanent link">&para;</a></h2>
+<h2 id="testing-your-own-table">Testing Your Own Table</h2>
 <p>If your table already contains some targets, you can measure <code>curagent</code> against them:</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>eval-set<span class="w"> </span>-n<span class="w"> </span><span class="m">25</span><span class="w">                 </span><span class="c1"># or --ids "a,b,c", or --all</span>
 uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>fill<span class="w"> </span>--mode<span class="w"> </span>agent<span class="w"> </span>--eval

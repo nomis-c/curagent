@@ -821,8 +821,8 @@
   
 
 
-<h1 id="output">Output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h1>
-<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<h1 id="output">Output</h1>
+<h2 id="overview">Overview</h2>
 <p><code>curagent</code> writes the curated tables to <code>result/</code> and keeps everything behind them in <code>data/</code>:</p>
 <div class="highlight"><pre><span></span><code>result/
 ├── agent_unreviewed/       # What the agent found and the judge supports
@@ -840,7 +840,7 @@ data/
     └── eval/               # Evaluation set and report
 </code></pre></div>
 <p><code>data/</code> and <code>result/</code> are not committed.</p>
-<h3 id="understanding-file-paths">Understanding File Paths<a class="headerlink" href="#understanding-file-paths" title="Permanent link">&para;</a></h3>
+<h3 id="understanding-file-paths">Understanding File Paths</h3>
 <p>Throughout this documentation, file paths use the following wildcards:</p>
 <ul>
 <li><code>{folder}</code>: <code>agent_unreviewed</code>, <code>pipeline_unreviewed</code>, or <code>reviewed</code></li>
@@ -851,8 +851,8 @@ data/
 </ul>
 <p>The judge supports a finding if its verdict is <code>supported</code> and it confirms the relation and the role. A finding that a person accepted is in the unreviewed tables too, whatever the judge says.</p>
 <p><code>fill</code> writes the folder of its mode. <strong>Update tables</strong> in the review web interface and <code>curagent export</code> write all of them, except for a mode that has no completed run.</p>
-<h2 id="result-tables">Result Tables<a class="headerlink" href="#result-tables" title="Permanent link">&para;</a></h2>
-<h3 id="filled-table">Filled Table<a class="headerlink" href="#filled-table" title="Permanent link">&para;</a></h3>
+<h2 id="result-tables">Result Tables</h2>
+<h3 id="filled-table">Filled Table</h3>
 <p><strong>File path:</strong></p>
 <div class="highlight"><pre><span></span><code>result/{folder}/{table}.csv
 </code></pre></div>
@@ -887,7 +887,7 @@ data/
 </tr>
 </tbody>
 </table>
-<h3 id="how-a-cell-is-filled">How a Cell Is Filled<a class="headerlink" href="#how-a-cell-is-filled" title="Permanent link">&para;</a></h3>
+<h3 id="how-a-cell-is-filled">How a Cell Is Filled</h3>
 <p>A cell with a value is never changed. What contradicts it goes to the <code>to_check</code> file.</p>
 <table>
 <thead>
@@ -923,7 +923,7 @@ data/
 </tr>
 <tr>
 <td>Source (URL)</td>
-<td>The links of the cited papers are added</td>
+<td>The links of the cited papers are added. A row with a disease cites only the papers about that disease. The papers about the target are in the evidence file, and in this column only if the row has no disease</td>
 </tr>
 <tr>
 <td>Evidence Level</td>
@@ -935,7 +935,7 @@ data/
 </tr>
 </tbody>
 </table>
-<h3 id="evidence">Evidence<a class="headerlink" href="#evidence" title="Permanent link">&para;</a></h3>
+<h3 id="evidence">Evidence</h3>
 <p><strong>File path:</strong></p>
 <div class="highlight"><pre><span></span><code>result/{folder}/{table}_evidence.csv
 </code></pre></div>
@@ -999,7 +999,7 @@ data/
 </tbody>
 </table>
 <p>A value that several findings support has one line for each of them.</p>
-<h3 id="open-questions">Open Questions<a class="headerlink" href="#open-questions" title="Permanent link">&para;</a></h3>
+<h3 id="open-questions">Open Questions</h3>
 <p><strong>File path:</strong></p>
 <div class="highlight"><pre><span></span><code>result/{folder}/{table}_to_check.csv
 </code></pre></div>
@@ -1043,7 +1043,7 @@ data/
 </tbody>
 </table>
 <p>The file lists contradictions to the table, IDs to check, and disease names without an exact MONDO term. In the unreviewed folders it also lists the findings the judge doubts or has not judged yet.</p>
-<h2 id="findings">Findings<a class="headerlink" href="#findings" title="Permanent link">&para;</a></h2>
+<h2 id="findings">Findings</h2>
 <p>The following files are for tracing a value back or for your own analysis. You do not need them to use the tables.</p>
 <p><strong>File path:</strong></p>
 <div class="highlight"><pre><span></span><code>data/{usecase}/findings.jsonl
@@ -1095,7 +1095,7 @@ data/
 </tr>
 </tbody>
 </table>
-<h3 id="pre-review-advice">Pre-Review Advice<a class="headerlink" href="#pre-review-advice" title="Permanent link">&para;</a></h3>
+<h3 id="pre-review-advice">Pre-Review Advice</h3>
 <p><strong>File path:</strong></p>
 <div class="highlight"><pre><span></span><code>data/{usecase}/pre_review.csv
 </code></pre></div>
@@ -1130,7 +1130,7 @@ data/
 </tr>
 </tbody>
 </table>
-<h2 id="runs">Runs<a class="headerlink" href="#runs" title="Permanent link">&para;</a></h2>
+<h2 id="runs">Runs</h2>
 <p><strong>File path:</strong></p>
 <div class="highlight"><pre><span></span><code>data/{usecase}/runs/{run_id}.json
 </code></pre></div>
@@ -1161,7 +1161,7 @@ data/
 </tr>
 </tbody>
 </table>
-<h2 id="papers">Papers<a class="headerlink" href="#papers" title="Permanent link">&para;</a></h2>
+<h2 id="papers">Papers</h2>
 <p><strong>File path:</strong></p>
 <div class="highlight"><pre><span></span><code>data/papers/{pmcid}.json
 </code></pre></div>

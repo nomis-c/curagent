@@ -853,10 +853,10 @@
   
 
 
-<h1 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h1>
+<h1 id="usage">Usage</h1>
 <p><code>curagent</code> can be tried on a small example table, and it curates your own table with the same commands. The examples use the test case <code>tracers</code>, which looks for the protein target and the diseases of radiotracers. Another <a href="../configuration/#use-case">use case</a> is curated the same way, with <code>--usecase</code> in front of the command.</p>
-<h2 id="quick-start-with-an-example-table">Quick Start with an Example Table<a class="headerlink" href="#quick-start-with-an-example-table" title="Permanent link">&para;</a></h2>
-<h3 id="1-set-the-model">1. Set the Model<a class="headerlink" href="#1-set-the-model" title="Permanent link">&para;</a></h3>
+<h2 id="quick-start-with-an-example-table">Quick Start with an Example Table</h2>
+<h3 id="1-set-the-model">1. Set the Model</h3>
 <p>Edit <code>.env</code> in the repository root:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">LLM_BASE_URL</span><span class="o">=</span>https://api.deepseek.com
 <span class="nv">LLM_MODEL</span><span class="o">=</span>deepseek-flash
@@ -864,14 +864,14 @@
 <span class="nv">JUDGE_MODEL</span><span class="o">=</span>deepseek-v4-pro
 </code></pre></div>
 <p>Other endpoints and all settings are described in <a href="../configuration/#env">Configuration</a>.</p>
-<h3 id="2-create-an-example-table">2. Create an Example Table<a class="headerlink" href="#2-create-an-example-table" title="Permanent link">&para;</a></h3>
+<h3 id="2-create-an-example-table">2. Create an Example Table</h3>
 <div class="highlight"><pre><span></span><code>cat<span class="w"> </span>&gt;<span class="w"> </span>resources/example.csv<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
 <span class="s">entity_id,Synonyms,Target protein_ID,Target gene_ID,Disease_ID,Disease name,Target_species,Source (URL),Mechanism,Year</span>
 <span class="s">[11C]Choline,11C-choline;Choline C-11,,,,Prostate cancer,,,,</span>
 <span class="s">EOF</span>
 </code></pre></div>
 <p>The entity has a disease but no protein target. The columns are described in <a href="../configuration/#input-table">Configuration</a>.</p>
-<h3 id="3-curate-the-table">3. Curate the Table<a class="headerlink" href="#3-curate-the-table" title="Permanent link">&para;</a></h3>
+<h3 id="3-curate-the-table">3. Curate the Table</h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># The model searches, reads, and decides when to stop</span>
 uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>fill<span class="w"> </span>--mode<span class="w"> </span>agent<span class="w"> </span>--table<span class="w"> </span>example
 
@@ -890,8 +890,8 @@ uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </
     └── example_to_check.csv
 </code></pre></div>
 <p>The files are described in <a href="../output/">Output</a>.</p>
-<h2 id="curating-your-own-table">Curating Your Own Table<a class="headerlink" href="#curating-your-own-table" title="Permanent link">&para;</a></h2>
-<h3 id="1-prepare-your-table">1. Prepare Your Table<a class="headerlink" href="#1-prepare-your-table" title="Permanent link">&para;</a></h3>
+<h2 id="curating-your-own-table">Curating Your Own Table</h2>
+<h3 id="1-prepare-your-table">1. Prepare Your Table</h3>
 <p>Save the table as <code>resources/{name}.csv</code>. Without <code>--table</code>, <code>curagent</code> takes the default table of the use case, which is <code>resources/radiopharm_tracers.csv</code> for <code>tracers</code>. That file comes from the <a href="https://github.com/Duk34/Tracer-Indication-Knowledge-Base">Tracer-Indication-Knowledge-Base</a> and is not part of this repository.</p>
 <p><strong>Requirements:</strong></p>
 <ul>
@@ -904,7 +904,7 @@ uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </
 <p class="admonition-title">Note</p>
 <p><code>--table</code> applies to one command. The web interface always works with the table of the use case, and so does <code>export</code> without <code>--table</code>. For a table on your own topic, write a <a href="../configuration/#use-case">use case</a> whose <code>table</code> returns your file. Then every command and the web interface use it.</p>
 </div>
-<h3 id="2-run-the-agent-the-pipeline-or-both">2. Run the Agent, the Pipeline, or Both<a class="headerlink" href="#2-run-the-agent-the-pipeline-or-both" title="Permanent link">&para;</a></h3>
+<h3 id="2-run-the-agent-the-pipeline-or-both">2. Run the Agent, the Pipeline, or Both</h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Try the first 5 entities that miss a target or a disease</span>
 uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>fill<span class="w"> </span>--mode<span class="w"> </span>agent<span class="w"> </span>-n<span class="w"> </span><span class="m">5</span>
 
@@ -945,9 +945,10 @@ uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </
 </table>
 <p>Start with the pipeline if the cost matters or you mainly need diseases. The agent found more targets in the <a href="../test-run/#agent-or-pipeline">test run</a>.</p>
 <p>An entity with a completed run is skipped, so an interrupted batch continues with the same command. A failed entity is tried again the next time and does not stop the others. A run in one mode does not see the results of the other.</p>
-<h3 id="3-review-the-findings">3. Review the Findings<a class="headerlink" href="#3-review-the-findings" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--extra<span class="w"> </span>ui<span class="w"> </span>streamlit<span class="w"> </span>run<span class="w"> </span>app.py
+<h3 id="3-review-the-findings">3. Review the Findings</h3>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>--extra<span class="w"> </span>ui<span class="w"> </span>streamlit<span class="w"> </span>run<span class="w"> </span>app.py<span class="w"> </span>--server.address<span class="w"> </span>localhost
 </code></pre></div>
+<p>With <code>--server.address localhost</code>, only your own computer can open the web interface. Without it, anyone in the same network can open it and change decisions, because there is no login.</p>
 <p>The web interface has four tabs:</p>
 <table>
 <thead>
@@ -1008,7 +1009,7 @@ uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </
 </tbody>
 </table>
 <p>The use case is chosen in the sidebar, and it decides which findings and which table are shown.</p>
-<h3 id="4-write-the-curated-table">4. Write the Curated Table<a class="headerlink" href="#4-write-the-curated-table" title="Permanent link">&para;</a></h3>
+<h3 id="4-write-the-curated-table">4. Write the Curated Table</h3>
 <p>Press <strong>Update tables</strong> in the sidebar, or run:</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span><span class="nb">export</span>
 
@@ -1016,7 +1017,7 @@ uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </
 uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span><span class="nb">export</span><span class="w"> </span>--table<span class="w"> </span>my_table
 </code></pre></div>
 <p>The table with the accepted values is <code>result/reviewed/{table}.csv</code>. The web interface shows a notice as long as the tables do not contain the latest decisions.</p>
-<h2 id="running-specific-entities">Running Specific Entities<a class="headerlink" href="#running-specific-entities" title="Permanent link">&para;</a></h2>
+<h2 id="running-specific-entities">Running Specific Entities</h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># Only these entities, also if nothing is missing</span>
 uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>fill<span class="w"> </span>--ids<span class="w"> </span><span class="s2">"[18F]NaF,[123I]MIBG"</span>
 
@@ -1035,7 +1036,7 @@ uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </
 <span class="c1"># Only store papers for each entity (at most 20), without a model</span>
 uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>radiopharm_tracers<span class="w"> </span>--limit<span class="w"> </span><span class="m">10</span>
 </code></pre></div>
-<h2 id="running-again">Running Again<a class="headerlink" href="#running-again" title="Permanent link">&para;</a></h2>
+<h2 id="running-again">Running Again</h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># Run completed entities again, with the stored model replies where they fit</span>
 uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </span>fill<span class="w"> </span>--redo
 
@@ -1053,7 +1054,7 @@ uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </
 <p class="admonition-title">Warning</p>
 <p><code>result/</code> can be deleted, <code>curagent export</code> writes it again. <code>data/{usecase}/findings.jsonl</code> holds every decision of a person. Back it up before you delete anything under <code>data/</code>.</p>
 </div>
-<h2 id="command-options">Command Options<a class="headerlink" href="#command-options" title="Permanent link">&para;</a></h2>
+<h2 id="command-options">Command Options</h2>
 <table>
 <thead>
 <tr>
@@ -1156,7 +1157,7 @@ uv<span class="w"> </span>run<span class="w"> </span>curagent<span class="w"> </
 </tr>
 </tbody>
 </table>
-<h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
+<h2 id="troubleshooting">Troubleshooting</h2>
 <p><strong><code>Set LLM_MODEL in .env before a model call.</code></strong></p>
 <p><code>.env</code> is missing or <code>LLM_MODEL</code> is empty. Copy <code>.env.example</code> to <code>.env</code> and fill it in.</p>
 <p><strong><code>The API rejected the key (HTTP 401).</code></strong></p>

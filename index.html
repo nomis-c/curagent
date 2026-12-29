@@ -671,12 +671,12 @@
   
 
 
-<h1 id="curagent">curagent<a class="headerlink" href="#curagent" title="Permanent link">&para;</a></h1>
+<h1 id="curagent">curagent</h1>
 <p><code>curagent</code> curates tables on scientific topics. It fills their empty cells with information from public scientific databases and open-access papers, and it keeps the sentence that states each value. A person accepts or rejects every value found in a paper.</p>
 <p>The idea does not depend on a topic. One row of the table is an <strong>entity</strong>, for example a molecule, and its empty cells are questions about it. Papers answer the question, a public database gives the answer an ID, and the cited sentence is the evidence. What an entity is, which relations it can have, and which traps its papers contain is described in a <strong>use case</strong>, one Python module per topic.</p>
-<h2 id="the-test-case-radiotracers">The Test Case: Radiotracers<a class="headerlink" href="#the-test-case-radiotracers" title="Permanent link">&para;</a></h2>
+<h2 id="the-test-case-radiotracers">The Test Case: Radiotracers</h2>
 <p>We test <code>curagent</code> on the tracer project. The table comes from the <a href="https://github.com/Duk34/Tracer-Indication-Knowledge-Base">Tracer-Indication-Knowledge-Base</a>, one row is a radiotracer and a disease, and <code>curagent</code> fetches the protein target of each tracer and the diseases it was studied in. This is the use case <code>tracers</code>, and most examples in this documentation are taken from it. A second, small use case, <code>drugs</code>, runs the same code on a table of drugs.</p>
-<h2 id="what-is-built-in">What Is Built In<a class="headerlink" href="#what-is-built-in" title="Permanent link">&para;</a></h2>
+<h2 id="what-is-built-in">What Is Built In</h2>
 <table>
 <thead>
 <tr>
@@ -708,7 +708,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="workflow">Workflow<a class="headerlink" href="#workflow" title="Permanent link">&para;</a></h2>
+<h2 id="workflow">Workflow</h2>
 <pre class="mermaid"><code>flowchart TD
   table["Table: entities with an empty cell"] --&gt; mode{"--mode"}
   mode --&gt;|agent| agent["Model picks queries, papers and sentences&lt;br/&gt;and corrects a rejected finding"]
@@ -731,7 +731,7 @@
 </ol>
 <p>A cell that already has a value is never changed, and the existing targets and diseases are not shown to the model. A value from a paper that a person has not accepted never reaches the reviewed table.</p>
 <p>In the <a href="userguide/test-run/">test run</a>, 26 of 41 missing targets and 26 of 43 missing diseases were filled this way.</p>
-<h2 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h2>
+<h2 id="requirements">Requirements</h2>
 <p><code>curagent</code> works on Linux, and on Windows through <a href="https://learn.microsoft.com/en-us/windows/wsl/">WSL</a>, with the following dependencies:</p>
 <ul>
 <li>python&gt;=3.11</li>
@@ -741,7 +741,7 @@
 <li>streamlit and pandas, for the review web interface only</li>
 </ul>
 <p>The tested versions are in <code>uv.lock</code>. In addition, users need access to a language model behind an OpenAI-compatible endpoint with tool calling.</p>
-<h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
+<h2 id="installation">Installation</h2>
 <p>Users can first install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, and then install <code>curagent</code> using the following commands:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/nomis-c/curagent
 <span class="nb">cd</span><span class="w"> </span>curagent
@@ -752,7 +752,7 @@ cp<span class="w"> </span>.env.example<span class="w"> </span>.env
 <p>To check the installation, run the tests. They need neither a key nor a network connection:</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-q
 </code></pre></div>
-<h2 id="help">Help<a class="headerlink" href="#help" title="Permanent link">&para;</a></h2>
+<h2 id="help">Help</h2>
 <p>For detailed usage and configuration instructions, see the documentation:</p>
 <table>
 <thead>
