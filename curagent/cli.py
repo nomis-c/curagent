@@ -160,7 +160,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="curagent",
         description="Fill the empty cells of a table from papers, with a sentence as evidence for each value.",
-        epilog="`curagent TABLE [--limit N]` only stores papers for each entity. `streamlit run app.py` opens the review screen.",
+        epilog="`curagent TABLE [--limit N]` only stores papers for each entity. "
+        "`streamlit run app.py --server.address localhost` opens the review screen.",
     )
     parser.add_argument("--usecase", default=None, help="tracers (default) or drugs")
     parser.add_argument("--root", default=None, help="folder for runs and findings (default data/<usecase>)")

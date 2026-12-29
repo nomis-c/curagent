@@ -15,6 +15,7 @@ build/
 *.Zone.Identifier
 .idea/
 .vscode
+.streamlit/
 .grok
 example.txt
 site/

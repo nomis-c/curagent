@@ -96,8 +96,10 @@ An entity with a completed run is skipped, so an interrupted batch continues wit
 ### 3. Review the Findings
 
 ```bash
-uv run --extra ui streamlit run app.py
+uv run --extra ui streamlit run app.py --server.address localhost
 ```
+
+With `--server.address localhost`, only your own computer can open the web interface. Without it, anyone in the same network can open it and change decisions, because there is no login.
 
 The web interface has four tabs:
 

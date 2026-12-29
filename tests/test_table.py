@@ -96,7 +96,7 @@ def test_an_empty_target_is_filled_on_every_row_of_the_tracer(tmp_path):
     for row in result.rows:
         assert row["Target protein_ID"] == "P1" and row["Target gene_ID"] == "11"
         assert row["Target_species"] == "Homo sapiens" and row["Mechanism"] == "binds"
-        assert row["Source (URL)"] == f"https://label.pdf;{PAPER}PMC1;{PAPER}PMC2"
+        assert row["Source (URL)"] == "https://label.pdf"  # the papers are about the target, not the disease
         assert row["Year"] == ""
     lines = [line for line in result.evidence if line["Column"] == "Target protein_ID"]
     assert [(line["Value"], line["Origin"], line["Paper"], line["Row"]) for line in lines] == [
@@ -156,6 +156,17 @@ def test_diseases_fill_the_empty_row_first_and_then_add_rows(tmp_path):
     assert (second["Disease_ID"], second["Disease name"], second["Year"]) == ("MONDO:8", "Prostate cancer", "2021")
     assert (second["Evidence Level"], second["Source (URL)"]) == ("", f"{PAPER}PMC2")
     assert (second["Target protein_ID"], second["Type"], second["Mechanism"]) == ("P1", "peptide", "binds")
+
+
+def test_a_disease_row_does_not_cite_the_papers_of_the_target(tmp_path):
+    table = _table(tmp_path, _row(), _row("Known", **{"Disease name": "Glioma"}), _row("No disease"))
+    result = _build(table, _target("P1", pmc=1), _disease("MONDO:7", "glioma", pmc=2), _disease("MONDO:8", "prostate cancer", pmc=3),
+                    _target("P1", entity="Known", pmc=1), _target("P1", entity="No disease", pmc=1), _target("P1", entity="No disease", pmc=2))
+    assert [(row["Tracer_ID"], row["Source (URL)"]) for row in result.rows] == [
+        ("T", f"https://label.pdf;{PAPER}PMC2"), ("T", f"{PAPER}PMC3"), ("Known", "https://label.pdf"),
+        ("No disease", f"https://label.pdf;{PAPER}PMC1;{PAPER}PMC2")]
+    # The evidence file keeps the paper of the target.
+    assert {line["Paper"] for line in result.evidence if line["Column"] == "Target protein_ID"} == {"PMC1", "PMC2"}
 
 
 def test_a_disease_that_is_already_there_adds_no_row(tmp_path):

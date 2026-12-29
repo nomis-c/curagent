@@ -1,4 +1,4 @@
-"""Review screen: `streamlit run app.py`
+"""Review screen: `streamlit run app.py --server.address localhost`
 
 Table    the result tables, only the rows with new values, with evidence and open questions
 Review   accept or reject a finding, grouped by value; a click saves the decision, `Update tables` writes the tables

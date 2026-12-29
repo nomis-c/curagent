@@ -1,6 +1,0 @@
-[server]
-# The review screen writes files. Only this computer may open it.
-address = "localhost"
-
-[browser]
-gatherUsageStats = false
